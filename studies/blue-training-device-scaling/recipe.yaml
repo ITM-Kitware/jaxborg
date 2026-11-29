@@ -1,0 +1,29 @@
+meta:
+  name: blue_training_device_scaling
+  source: Stock Blue-only JAX IPPO device timing
+algorithm: ippo
+core:
+  lr: 0.0003
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  ent_coef: 0.01
+  norm_rewards: true
+arch:
+  name: shared
+  hidden_dim: 256
+  hidden_layers: 2
+  activation: tanh
+train:
+  episode_length: 500
+  total_timesteps: 288000
+  variant: cc4_stock
+eval:
+  variant: cc4_stock
+jax:
+  num_envs: 96
+  num_minibatches: 16
+  update_epochs: 4
+  checkpoint_every_updates: 6

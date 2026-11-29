@@ -11,3 +11,4 @@ The methods use shared recording and replay interfaces. Supply the checkpoints, 
 - [Test stock-layout bank transfer on a second panel](topology-bank-followup/README.md)
 - [Compare masked distillation of H-MARL Expert Blue](expert-blue-distillation/README.md)
 - [Evaluate CLEF forecasts for defensive routing](clef-blue-router/README.md)
+- [Measure single-policy Blue training across devices](blue-training-device-scaling/README.md)
