@@ -1,0 +1,25 @@
+{
+  "schema": "clef_blue_router_v1",
+  "study": "clef-blue-router",
+  "teacher_checkpoint_digest": "fd9e9172fd56b723fedca72ce0e78a16",
+  "expected_cyborg_revision": "8c3c50ca54b176c2de199847944e8dcc035497e3",
+  "fit_seeds": [
+    23150000,
+    23150001,
+    23150002,
+    23150003
+  ],
+  "assessment_seeds": [
+    23150100,
+    23150101
+  ],
+  "future_steps": 10,
+  "max_depth": 3,
+  "min_samples_leaf": 25,
+  "assessment_cases": 64,
+  "assessment_selection_seed": 387221,
+  "token_limit": 2048,
+  "target": "At least one genuine Expert recovery mode decision in the next ten simulator transitions.",
+  "selection": "Fit only on the declared training streams. Score exactly 64 windows sampled without replacement from the declared assessment streams. Select before obtaining model responses, retain all predictions and disclose any missing responses.",
+  "interpretation": "Offline decision forecast on fixed defensive trajectories. Any promising result needs a separate matched closed-loop return study with the same underlying Blue subpolicies."
+}
