@@ -15,3 +15,4 @@ The methods use shared recording and replay interfaces. Supply the checkpoints, 
 - [Compare jointly learned Blue hierarchy and flat PPO](blue-hierarchy-from-scratch/README.md)
 - [Compare Blue LSTM widths at matched budgets](blue-lstm-width/README.md)
 - [Compare feedforward and recurrent Blue PPO](blue-feedforward-baseline/README.md)
+- [Continue the paired Blue LSTM width comparison](blue-lstm-width-extension/README.md)
