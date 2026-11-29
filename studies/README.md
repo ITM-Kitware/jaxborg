@@ -17,3 +17,4 @@ The methods use shared recording and replay interfaces. Supply the checkpoints, 
 - [Compare feedforward and recurrent Blue PPO](blue-feedforward-baseline/README.md)
 - [Continue the paired Blue LSTM width comparison](blue-lstm-width-extension/README.md)
 - [Audit Blue recovery on matched episode traces](blue-recovery-trace/README.md)
+- [Test previous-action feedback for Blue recovery](blue-action-feedback/README.md)

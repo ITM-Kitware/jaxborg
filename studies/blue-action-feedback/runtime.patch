@@ -1,0 +1,453 @@
+diff --git a/src/jaxborg/blue_observation_contract.py b/src/jaxborg/blue_observation_contract.py
+index 404c975..570d0fb 100644
+--- a/src/jaxborg/blue_observation_contract.py
++++ b/src/jaxborg/blue_observation_contract.py
+@@ -1,11 +1,24 @@
+ """Blue input layouts. The public enhanced-observation flag selects the latest layout."""
+
++from jaxborg.actions.action_defs import BLUE_ALLOW_TRAFFIC_END
+ from jaxborg.constants import BLUE_OBS_SIZE
+
+ BLUE_HOST_SLOTS = 48
+ LEGACY_ENHANCED_OBS_SIZE = BLUE_OBS_SIZE + 4 * BLUE_HOST_SLOTS
+ CAGE4_ENHANCED_OBS_SIZE = BLUE_OBS_SIZE + 5 * BLUE_HOST_SLOTS
+ BLUE_OBSERVATION_VERSION = 2
++BLUE_PREVIOUS_ACTION_MODES = ("none", "zero", "last")
++
++
++def previous_action_mode(recipe: dict) -> str:
++    mode = recipe.get("blue_previous_action", "none")
++    if mode not in BLUE_PREVIOUS_ACTION_MODES:
++        raise ValueError(f"blue_previous_action must be one of {BLUE_PREVIOUS_ACTION_MODES}")
++    return mode
++
++
++def previous_action_size(mode: str) -> int:
++    return BLUE_ALLOW_TRAFFIC_END if mode != "none" else 0
+
+
+ def enhanced_obs_enabled(recipe: dict) -> bool:
+@@ -35,7 +48,9 @@ def blue_obs_size(enhanced: bool = False, version: int = BLUE_OBSERVATION_VERSIO
+
+
+ def recipe_blue_obs_size(recipe: dict) -> int:
+-    return blue_obs_size(enhanced_obs_enabled(recipe), enhanced_obs_version(recipe))
++    return blue_obs_size(enhanced_obs_enabled(recipe), enhanced_obs_version(recipe)) + previous_action_size(
++        previous_action_mode(recipe)
++    )
+
+
+ def observation_version_from_size(size: int) -> int:
+diff --git a/src/jaxborg/evaluation/cyborg_env_factory.py b/src/jaxborg/evaluation/cyborg_env_factory.py
+index a388103..f24fb34 100644
+--- a/src/jaxborg/evaluation/cyborg_env_factory.py
++++ b/src/jaxborg/evaluation/cyborg_env_factory.py
+@@ -39,6 +39,8 @@ def make_cyborg_env(
+     that need to drive ``parallel_step`` directly. Otherwise the wrapper is
+     instantiated as ``wrapper_class(env=cyborg, **wrapper_kwargs)``.
+     """
++    if variant.blue_previous_action != "none":
++        raise ValueError("Blue previous-action feedback requires the JAX Blue-only environment")
+     sg_kwargs = dict(
+         blue_agent_class=SleepAgent,
+         green_agent_class=EnterpriseGreenAgent,
+diff --git a/src/jaxborg/evaluation/jax_env_factory.py b/src/jaxborg/evaluation/jax_env_factory.py
+index 3bc7e3b..bc49b92 100644
+--- a/src/jaxborg/evaluation/jax_env_factory.py
++++ b/src/jaxborg/evaluation/jax_env_factory.py
+@@ -88,6 +88,7 @@ def make_jax_env(
+     selector = make_red_selector(variant.red_agent, target_weight=variant.target_weight)
+     return FsmRedCC4Env(
+         **variant_env_settings(variant),
++        blue_previous_action=variant.blue_previous_action,
+         topology_mode=topology_mode,
+         training_mode=training_mode,
+         topology_path=topology_path,
+@@ -110,6 +111,8 @@ def make_joint_jax_env(
+     name: str | None = None,
+ ) -> JointPolicyCC4Env:
+     """Build a JAX environment where Blue and Red actions come from policies."""
++    if variant.blue_previous_action != "none":
++        raise ValueError("Blue previous-action feedback requires the JAX Blue-only environment")
+
+     if variant.resilience_roles:
+         _validate_resilience_topology(variant, topology_path)
+diff --git a/src/jaxborg/evaluation/jax_scripted_red.py b/src/jaxborg/evaluation/jax_scripted_red.py
+index f921b7f..0524dd3 100644
+--- a/src/jaxborg/evaluation/jax_scripted_red.py
++++ b/src/jaxborg/evaluation/jax_scripted_red.py
+@@ -496,6 +496,7 @@ def _scripted_variant(base_variant: GameVariant, red: str) -> GameVariant:
+         name=f"{base_variant.name}_fsm" if red == "fsm" else variant.name,
+         num_steps=base_variant.num_steps,
+         op_zone_servers=base_variant.op_zone_servers,
++        blue_previous_action=base_variant.blue_previous_action,
+         resilience_roles=True,
+     )
+
+@@ -664,6 +665,7 @@ def evaluate_jax_scripted_reds(
+             "stochastic": not deterministic,
+             "cage4_enhanced_obs": variant.cage4_enhanced_obs,
+             "blue_observation_version": variant.blue_observation_version,
++            "blue_previous_action": variant.blue_previous_action,
+             "blue_busy_action_masking": True,
+             "mean_reward": mean(rewards),
+             "std_reward": stdev(rewards) if len(rewards) > 1 else 0.0,
+diff --git a/src/jaxborg/evaluation/matchup_runner.py b/src/jaxborg/evaluation/matchup_runner.py
+index 8b6171e..1030d12 100644
+--- a/src/jaxborg/evaluation/matchup_runner.py
++++ b/src/jaxborg/evaluation/matchup_runner.py
+@@ -224,7 +224,8 @@ def _bundle_entry(bundle: ModelBundle, path: Path, team: str) -> PolicyBundleEnt
+     sidecar = _source_sidecar(path)
+     if team == "blue":
+         obs_dim = recipe_blue_obs_size(sidecar) if sidecar is not None else (entry.obs_dim or blue_obs_size())
+-        observation_version_from_size(obs_dim)
++        if sidecar is None or sidecar.get("blue_previous_action", "none") == "none":
++            observation_version_from_size(obs_dim)
+     if entry.obs_dim not in (0, obs_dim):
+         raise ValueError(f"{team} observation dimension mismatch: model={entry.obs_dim}, expected={obs_dim}")
+     if entry.action_dim not in (0, action_dim):
+diff --git a/src/jaxborg/parity/fsm_red_env.py b/src/jaxborg/parity/fsm_red_env.py
+index 365fcdb..03755ca 100644
+--- a/src/jaxborg/parity/fsm_red_env.py
++++ b/src/jaxborg/parity/fsm_red_env.py
+@@ -30,7 +30,7 @@ from jaxmarl.environments.spaces import Box, Discrete
+
+ from jaxborg.actions.encoding import BLUE_ALLOW_TRAFFIC_END
+ from jaxborg.actions.masking import compute_blue_action_mask
+-from jaxborg.blue_observation_contract import blue_obs_size
++from jaxborg.blue_observation_contract import blue_obs_size, previous_action_size
+ from jaxborg.constants import GLOBAL_MAX_HOSTS, NUM_BLUE_AGENTS, NUM_RED_AGENTS
+ from jaxborg.env import ScenarioEnv, ScenarioEnvState
+ from jaxborg.scenarios.cc4.red_fsm import (
+@@ -65,6 +65,7 @@ class FsmRedEnvState:
+     state: Any  # SimulatorState — typed loosely to avoid circular import
+     const: Any  # SimulatorConst
+     extras: Dict[str, jax.Array]
++    previous_blue_actions: jax.Array | None = None
+
+
+ class FsmRedCC4Env(MultiAgentEnv):
+@@ -104,9 +105,11 @@ class FsmRedCC4Env(MultiAgentEnv):
+         blue_block_policy: str = "cc4",
+         cage4_enhanced_obs: bool = False,
+         blue_observation_version: int = 2,
++        blue_previous_action: str = "none",
+         name: Optional[str] = None,
+     ):
+         self.blue_block_policy = blue_block_policy
++        self.blue_previous_action = blue_previous_action
+         self._env = ScenarioEnv(
+             num_steps=num_steps,
+             topology_mode=topology_mode,
+@@ -136,7 +139,10 @@ class FsmRedCC4Env(MultiAgentEnv):
+             self.observation_spaces[agent] = Box(
+                 low=0.0,
+                 high=2.0 if cage4_enhanced_obs else 1.0,
+-                shape=(blue_obs_size(cage4_enhanced_obs, blue_observation_version),),
++                shape=(
++                    blue_obs_size(cage4_enhanced_obs, blue_observation_version)
++                    + previous_action_size(blue_previous_action),
++                ),
+                 dtype=jnp.float32,
+             )
+
+@@ -165,6 +171,19 @@ class FsmRedCC4Env(MultiAgentEnv):
+         obs, inner = self._env.reset_batch(split_keys[:, 0], topology_key)
+         return jax.vmap(self._wrap_reset)(obs, inner, split_keys[:, 1])
+
++    def _blank_previous_actions(self, batch_shape=()):
++        if self.blue_previous_action == "none":
++            return None
++        return jnp.full((*batch_shape, NUM_BLUE_AGENTS), -1, dtype=jnp.int32)
++
++    def _with_previous_actions(self, obs, previous_actions):
++        if previous_actions is None:
++            return {agent: obs[agent] for agent in self.agents}
++        if self.blue_previous_action == "zero":
++            previous_actions = jnp.full_like(previous_actions, -1)
++        one_hot = jax.nn.one_hot(previous_actions, BLUE_ALLOW_TRAFFIC_END, dtype=jnp.float32)
++        return {agent: jnp.concatenate((obs[agent], one_hot[i])) for i, agent in enumerate(self.agents)}
++
+     def _wrap_reset(
+         self,
+         obs: Dict[str, chex.Array],
+@@ -173,8 +192,11 @@ class FsmRedCC4Env(MultiAgentEnv):
+     ) -> Tuple[Dict[str, chex.Array], FsmRedEnvState]:
+         inner = self._strip_inactive_red_reset_knowledge(inner)
+         extras = self._extras_factory(key_extras, inner.const)
+-        blue_obs = {a: obs[a] for a in self.agents}
+-        return blue_obs, FsmRedEnvState(state=inner.state, const=inner.const, extras=extras)
++        previous_actions = self._blank_previous_actions()
++        state = FsmRedEnvState(
++            state=inner.state, const=inner.const, extras=extras, previous_blue_actions=previous_actions
++        )
++        return self._with_previous_actions(obs, previous_actions), state
+
+     def wrap_scenario_state(
+         self,
+@@ -189,7 +211,12 @@ class FsmRedCC4Env(MultiAgentEnv):
+         """
+         k = key if key is not None else jax.random.PRNGKey(0)
+         extras = self._extras_factory(k, env_state.const)
+-        return FsmRedEnvState(state=env_state.state, const=env_state.const, extras=extras)
++        return FsmRedEnvState(
++            state=env_state.state,
++            const=env_state.const,
++            extras=extras,
++            previous_blue_actions=self._blank_previous_actions(),
++        )
+
+     def _strip_inactive_red_reset_knowledge(self, env_state: ScenarioEnvState) -> ScenarioEnvState:
+         """Match native FiniteStateRedAgent reset knowledge.
+@@ -241,7 +268,12 @@ class FsmRedCC4Env(MultiAgentEnv):
+             inner_re_const = inner_re.const
+             extras_re = self._extras_factory(key_extras, inner_re_const)
+
+-        states_re = FsmRedEnvState(state=inner_re_state, const=inner_re_const, extras=extras_re)
++        states_re = FsmRedEnvState(
++            state=inner_re_state,
++            const=inner_re_const,
++            extras=extras_re,
++            previous_blue_actions=self._blank_previous_actions(),
++        )
+         obs_re = self._get_blue_obs(states_re)
+
+         states = jax.tree.map(
+@@ -275,6 +307,7 @@ class FsmRedCC4Env(MultiAgentEnv):
+                 state=inner_reset.state,
+                 const=inner_reset.const,
+                 extras=extras,
++                previous_blue_actions=self._blank_previous_actions(keys.shape[:1]),
+             )
+             reset_obs = jax.vmap(self._get_blue_obs)(reset_states)
+
+@@ -350,9 +383,16 @@ class FsmRedCC4Env(MultiAgentEnv):
+             eligible_flags,
+             executed_flags,
+         )
+-        out_state = FsmRedEnvState(state=new_state, const=inner.const, extras=env_state.extras)
+-
+-        blue_obs = {a: obs[a] for a in self.agents}
++        previous_actions = None
++        if self.blue_previous_action != "none":
++            previous_actions = jnp.asarray([blue_actions[agent] for agent in self.agents], dtype=jnp.int32)
++        out_state = FsmRedEnvState(
++            state=new_state,
++            const=inner.const,
++            extras=env_state.extras,
++            previous_blue_actions=previous_actions,
++        )
++        blue_obs = self._with_previous_actions(obs, previous_actions)
+         blue_rewards = {a: rewards[a] for a in self.agents}
+         blue_dones = {a: dones[a] for a in self.agents}
+         blue_dones["__all__"] = dones["__all__"]
+@@ -365,7 +405,7 @@ class FsmRedCC4Env(MultiAgentEnv):
+     def _get_blue_obs(self, env_state: FsmRedEnvState) -> Dict[str, chex.Array]:
+         scenario = ScenarioEnvState(state=env_state.state, const=env_state.const)
+         obs = self._env.get_obs(scenario)
+-        return {a: obs[a] for a in self.agents}
++        return self._with_previous_actions(obs, env_state.previous_blue_actions)
+
+     @partial(jax.jit, static_argnums=[0])
+     def get_obs(self, env_state: FsmRedEnvState) -> Dict[str, chex.Array]:
+diff --git a/src/jaxborg/recipe.py b/src/jaxborg/recipe.py
+index a4e9791..8b5b211 100644
+--- a/src/jaxborg/recipe.py
++++ b/src/jaxborg/recipe.py
+@@ -32,7 +32,7 @@ from typing import Any
+ import yaml
+
+ from jaxborg.adaptive_updates import AdaptiveUpdateSettings
+-from jaxborg.blue_observation_contract import enhanced_obs_enabled, enhanced_obs_version
++from jaxborg.blue_observation_contract import enhanced_obs_enabled, enhanced_obs_version, previous_action_mode
+ from jaxborg.scenarios.cc4.game_variant import GameVariant
+ from jaxborg.scenarios.cc4.game_variants import VARIANTS, variant_for_red
+ from jaxborg.topology_banks import expand_topology_bank, materialize_topology_bank, validate_topology_split
+@@ -77,6 +77,7 @@ def _validate(recipe: dict[str, Any], *, source: str) -> None:
+         raise ValueError(f"{source}: recipe must be a YAML mapping")
+     enhanced_obs_enabled(recipe)
+     enhanced_obs_version(recipe)
++    previous_action_mode(recipe)
+     for section in REQUIRED_SECTIONS:
+         if section not in recipe:
+             raise ValueError(f"{source}: missing required section '{section}'")
+@@ -444,7 +445,10 @@ def _apply_variant_overrides(base: GameVariant, recipe: dict[str, Any]) -> GameV
+             f"unknown train.variant_overrides keys {sorted(unknown)}; allowed: {list(_VARIANT_OVERRIDE_KEYS)}"
+         )
+     base = replace(
+-        base, cage4_enhanced_obs=enhanced_obs_enabled(recipe), blue_observation_version=enhanced_obs_version(recipe)
++        base,
++        cage4_enhanced_obs=enhanced_obs_enabled(recipe),
++        blue_observation_version=enhanced_obs_version(recipe),
++        blue_previous_action=previous_action_mode(recipe),
+     )
+     if not overrides:
+         return base
+@@ -476,7 +480,7 @@ def eval_variant(recipe: dict[str, Any]) -> GameVariant:
+     red = eval_cfg.get("red")
+     if red is None:
+         return base
+-    return variant_for_red(
++    variant = variant_for_red(
+         red,
+         resilience_roles=base.resilience_roles,
+         red_reward=base.red_reward,
+@@ -484,6 +488,7 @@ def eval_variant(recipe: dict[str, Any]) -> GameVariant:
+         cage4_enhanced_obs=base.cage4_enhanced_obs,
+         blue_observation_version=base.blue_observation_version,
+     )
++    return replace(variant, blue_previous_action=base.blue_previous_action)
+
+
+ def resolve_eval_variant(
+@@ -637,6 +642,8 @@ def project_jax(recipe: dict[str, Any], *, team: str | None = None) -> dict[str,
+
+ def project_cleanrl(recipe: dict[str, Any], *, team: str | None = None) -> dict[str, Any]:
+     """Flatten a team view into the dict that ippo_cyborg.py consumes."""
++    if previous_action_mode(recipe) != "none":
++        raise ValueError("Blue previous-action feedback requires the JAX Blue-only environment")
+     if recipe.get("train", {}).get("adaptive_updates") is not None:
+         raise ValueError("train.adaptive_updates is supported only by the JAX joint trainer")
+     teams = training_teams(recipe)
+diff --git a/src/jaxborg/scenarios/cc4/game_variant.py b/src/jaxborg/scenarios/cc4/game_variant.py
+index 5fb1e35..3db3240 100644
+--- a/src/jaxborg/scenarios/cc4/game_variant.py
++++ b/src/jaxborg/scenarios/cc4/game_variant.py
+@@ -2,6 +2,8 @@ from __future__ import annotations
+
+ from dataclasses import dataclass
+
++from jaxborg.blue_observation_contract import BLUE_PREVIOUS_ACTION_MODES
++
+ RED_REWARD_MODES = ("zero_sum", "damage")
+ BLUE_BLOCK_POLICIES = ("cc4", "mission_safe")
+
+@@ -40,8 +42,11 @@ class GameVariant:
+     blue_block_policy: str = "cc4"
+     cage4_enhanced_obs: bool = False
+     blue_observation_version: int = 2
++    blue_previous_action: str = "none"
+
+     def __post_init__(self) -> None:
++        if self.blue_previous_action not in BLUE_PREVIOUS_ACTION_MODES:
++            raise ValueError(f"Unsupported Blue previous-action mode: {self.blue_previous_action!r}")
+         if self.red_reward not in RED_REWARD_MODES:
+             raise ValueError(f"red_reward must be one of {RED_REWARD_MODES}; got {self.red_reward!r}")
+         if self.blue_block_policy not in BLUE_BLOCK_POLICIES:
+diff --git a/tests/evaluation/test_blue_previous_action.py b/tests/evaluation/test_blue_previous_action.py
+new file mode 100644
+index 0000000..dccc335
+--- /dev/null
++++ b/tests/evaluation/test_blue_previous_action.py
+@@ -0,0 +1,49 @@
++import jax
++import jax.numpy as jnp
++import numpy as np
++
++from jaxborg.actions.encoding import BLUE_ANALYSE_END, BLUE_ANALYSE_START, BLUE_SLEEP
++from jaxborg.blue_observation_contract import CAGE4_ENHANCED_OBS_SIZE
++from jaxborg.parity.fsm_red_env import FsmRedCC4Env
++
++
++def test_previous_action_feedback_tracks_submission_and_resets_without_changing_game():
++    envs = [FsmRedCC4Env(num_steps=3, cage4_enhanced_obs=True, blue_previous_action=mode)
++            for mode in ("zero", "last")]
++    key = jax.random.PRNGKey(42)
++    control, treatment = envs
++    normal, zero_state = control.reset(key)
++    informed, last_state = treatment.reset(key)
++    agent, *others = control.agents
++    first_mask = control.get_avail_actions(zero_state)[agent]
++    action = BLUE_ANALYSE_START + int(
++        np.flatnonzero(np.asarray(first_mask[BLUE_ANALYSE_START:BLUE_ANALYSE_END]))[0]
++    )
++    split = CAGE4_ENHANCED_OBS_SIZE
++
++    for name in control.agents:
++        np.testing.assert_array_equal(normal[name], informed[name])
++        assert not np.asarray(informed[name][split:]).any()
++
++    commands = [{agent: action, **dict.fromkeys(others, BLUE_SLEEP)}]
++    commands.extend([dict.fromkeys(control.agents, BLUE_SLEEP)] * 2)
++    for step, submitted in enumerate(commands, start=1):
++        choices = {name: jnp.int32(value) for name, value in submitted.items()}
++        step_key = jax.random.fold_in(key, step)
++        normal, zero_state, zero_rewards, zero_dones, _ = control.step(step_key, zero_state, choices)
++        informed, last_state, last_rewards, last_dones, _ = treatment.step(step_key, last_state, choices)
++        assert zero_rewards == last_rewards
++        assert zero_dones == last_dones
++        assert bool(last_dones["__all__"]) == (step == 3)
++        np.testing.assert_array_equal(zero_state.state.host_compromised, last_state.state.host_compromised)
++        for name in control.agents:
++            assert normal[name].shape == informed[name].shape == control.observation_space(name).shape
++            np.testing.assert_array_equal(normal[name][:split], informed[name][:split])
++            assert not np.asarray(normal[name][split:]).any()
++            suffix = np.asarray(informed[name][split:])
++            if step == 3:
++                assert not suffix.any()
++            else:
++                assert suffix.sum() == 1
++                assert int(suffix.argmax()) == submitted[name]
++        np.testing.assert_array_equal(informed[agent][split:], treatment.get_obs(last_state)[agent][split:])
+diff --git a/tests/test_scripted_capture.py b/tests/test_scripted_capture.py
+index 03cb520..88106a0 100644
+--- a/tests/test_scripted_capture.py
++++ b/tests/test_scripted_capture.py
+@@ -8,7 +8,8 @@ from jaxborg.evaluation import scripted_capture as recording
+ from jaxborg.evaluation.capture_store import load_records
+
+
+-def test_completed_opponent_survives_later_failure(tmp_path, monkeypatch):
++@pytest.mark.parametrize("trajectories", [False, True])
++def test_completed_opponent_survives_later_failure(tmp_path, monkeypatch, trajectories):
+     model = tmp_path / "model.safetensors"
+     model.write_bytes(b"policy")
+     topology = tmp_path / "topology.json"
+@@ -57,14 +58,19 @@ def test_completed_opponent_survives_later_failure(tmp_path, monkeypatch):
+         return capture
+
+     monkeypatch.setattr(recording, "start_evaluation", start)
+-    episodes, artifacts, failures = [], [], []
++    episodes, artifacts, failures, traces = [], [], [], []
+     monkeypatch.setattr(recording, "record_episode", lambda *a, **kw: episodes.append(kw))
+     monkeypatch.setattr(recording, "add_artifact", lambda c, path, **kw: artifacts.append(json.loads(path.read_text())))
+     monkeypatch.setattr(recording, "fail_evaluation", lambda c, error: failures.append(error))
++    monkeypatch.setattr(recording, "retained_json", lambda *args: traces.append(args[1:3]))
+     from jaxborg.evaluation import jax_scripted_red
+
+     def execute(model, *, on_row, **kwargs):
+         assert kwargs["seeds"] == (1, 2)
++        if trajectories:
++            kwargs["on_trajectory"](0, {"blue_actions": [0]})
++        else:
++            assert "on_trajectory" not in kwargs
+         on_row(
+             {
+                 "eval_red": "fsm",
+@@ -90,12 +96,25 @@ def test_completed_opponent_survives_later_failure(tmp_path, monkeypatch):
+     )
+     with pytest.raises(RuntimeError, match="later opponent"):
+         recording.run_scripted(
+-            model, context=context, topology_paths=[topology], reds=["fsm", "cia_c"], seeds="1-2", episodes_per_seed=1
++            model,
++            context=context,
++            topology_paths=[topology],
++            reds=["fsm", "cia_c"],
++            seeds="1-2",
++            episodes_per_seed=1,
++            trajectories=trajectories,
+         )
+     assert [episode["reward"] for episode in episodes] == [3.0, 4.0]
+     assert artifacts[0]["evaluation_id"] == "evaluation"
+     assert artifacts[0]["training_checkpoint_artifact_id"] == "checkpoint"
+     assert len(failures) == 1
++    assert configurations[0]["resolved_config"]["trajectories"] is trajectories
++    if trajectories:
++        assert len(traces) == 1
++        assert traces[0][0] == "trajectories/0.json"
++        assert traces[0][1]["steps"] == {"blue_actions": [0]}
++    else:
++        assert traces == []
+     assert configurations[0]["facts"]["backend"]["value"] == "jax"
+     assert configurations[0]["facts"]["topology"]["value"]["sha256"] == [
+         hashlib.sha256(topology.read_bytes()).hexdigest()

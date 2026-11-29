@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "kind": "protocol",
+  "id": "blue-action-feedback-v1",
+  "study_id": "blue-action-feedback",
+  "revision": "1",
+  "selection_rule": "explicit",
+  "required_facts": {
+    "attempt": [],
+    "evaluation": []
+  },
+  "metric_definitions": [
+    {
+      "name": "blue_return",
+      "unit": "score",
+      "direction": "higher",
+      "aggregation": "arithmetic mean",
+      "sampling_unit": "paired independent training seed conditional on 16 fixed held-out episodes",
+      "uncertainty": "Report each paired training-seed difference."
+    }
+  ],
+  "trials": [
+    {
+      "id": "smoke-zero-42",
+      "condition_id": "smoke-zero",
+      "replicate_id": "smoke-42",
+      "matched_unit_id": "smoke"
+    },
+    {
+      "id": "smoke-last-42",
+      "condition_id": "smoke-last",
+      "replicate_id": "smoke-42",
+      "matched_unit_id": "smoke"
+    },
+    {
+      "id": "production-zero-42",
+      "condition_id": "zero",
+      "replicate_id": "training-42",
+      "matched_unit_id": "training-42"
+    },
+    {
+      "id": "production-last-42",
+      "condition_id": "last",
+      "replicate_id": "training-42",
+      "matched_unit_id": "training-42"
+    },
+    {
+      "id": "production-zero-100",
+      "condition_id": "zero",
+      "replicate_id": "training-100",
+      "matched_unit_id": "training-100"
+    },
+    {
+      "id": "production-last-100",
+      "condition_id": "last",
+      "replicate_id": "training-100",
+      "matched_unit_id": "training-100"
+    }
+  ],
+  "extensions": {
+    "blue_action_feedback": {
+      "schema_version": 1,
+      "source": "studies/blue-action-feedback/README.md",
+      "values": {
+        "width": 512,
+        "training_seeds": [
+          42,
+          100
+        ],
+        "observation_modes": [
+          "zero",
+          "last"
+        ],
+        "steps_per_update": 48000,
+        "smoke_updates": 2,
+        "production_updates": 520,
+        "evaluation_seeds": [
+          21000,
+          21001,
+          21002,
+          21003
+        ],
+        "evaluation_layouts": 4,
+        "primary_metric": "Same-host Remove retries at the next idle decision after a completed Remove leaves whole-step compromise and session count unchanged on an occupied host, per 1000 idle choices. Report counts and opportunities per seed alongside return and useful recovery rate.",
+        "secondary_metric": "On each trained policy, the paired difference between sampled and argmax return and recovery on the same evaluation cases.",
+        "inputs": "Same PPO recipe, fixed stock FSM opponent, 100 training layout bytes, 4 held-out layout bytes and case roots as the width study. Append a one-hot previous submitted policy action in the treatment and zeros in the control."
+      }
+    }
+  }
+}
