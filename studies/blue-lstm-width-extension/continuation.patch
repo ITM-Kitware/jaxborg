@@ -1,0 +1,106 @@
+diff --git a/scripts/train/algorithms/ippo_jax.py b/scripts/train/algorithms/ippo_jax.py
+index 42f4882..7e1b840 100644
+--- a/scripts/train/algorithms/ippo_jax.py
++++ b/scripts/train/algorithms/ippo_jax.py
+@@ -1237,7 +1237,7 @@ def _execute_single_training(args, recipe, tag, save_dir, config, *, capture):
+             restored, metadata = load_training_state(
+                 capture.inputs["resume training state"],
+                 template=template,
+-                expected_metadata={"contract": resume_contract},
++                expected_metadata={"contract": resume_metadata["contract"]},
+                 expected_sha256=recorded_config["resume_archive_sha256"],
+             )
+             completed_updates = int(metadata["completed_updates"])
+@@ -1559,6 +1559,11 @@ def main(*, expected_algorithm: str | None = None):
+         default=[],
+         help="Also retain a checkpoint after this cumulative rollout update; repeatable",
+     )
++    parser.add_argument(
++        "--extend-fixed-lr-horizon",
++        action="store_true",
++        help="Increase the declared budget of a full-state Blue/FSM run with a constant learning rate",
++    )
+     parser.add_argument("--expected-revision")
+     parser.add_argument("--allow-dirty", action="store_true")
+     parser.add_argument("--development-no-recording", action="store_true")
+@@ -1584,6 +1589,8 @@ def main(*, expected_algorithm: str | None = None):
+     frozen_blue = teams == ("red",) and set(recipe.get("train", {}).get("opponents") or {}) == {"blue"}
+     if learned_red and not frozen_blue and (args.resume_state is not None or args.checkpoint_update):
+         parser.error("full-state resume and explicit checkpoint updates require Blue/FSM or Red/frozen-Blue")
++    if args.extend_fixed_lr_horizon and (args.resume_state is None or learned_red):
++        parser.error("constant-rate horizon extension requires recorded Blue/FSM full-state resume")
+     if args.resume_state is not None and args.development_no_recording:
+         parser.error("full-state resume requires recorded training")
+     if any(update <= 0 for update in args.checkpoint_update):
+diff --git a/src/jaxborg/evaluation/training_capture.py b/src/jaxborg/evaluation/training_capture.py
+index 8b9db84..58a6068 100644
+--- a/src/jaxborg/evaluation/training_capture.py
++++ b/src/jaxborg/evaluation/training_capture.py
+@@ -66,6 +66,42 @@ def _validate_resume_lineage(root, metadata, archive_sha256, *, joint=False):
+         original_checkpoint["model"], original_attempt["id"], "initial joint policy" if joint else "initial blue policy"
+     )
+     owned_artifact(original_checkpoint["sidecar"], original_attempt["id"], "checkpoint recipe sidecar")
++    return producer
++
++
++def _validate_fixed_lr_extension(producer, previous, current, provenance):
++    """Check that a Blue/FSM resume changes only a schedule-independent budget."""
++    if previous["config"]["ANNEAL_LR"] or current["config"]["ANNEAL_LR"]:
++        raise ValueError("A horizon extension requires a constant Blue learning rate")
++    before = previous["config"]["TOTAL_TIMESTEPS"]
++    after = current["config"]["TOTAL_TIMESTEPS"]
++    if after <= before:
++        raise ValueError("A horizon extension must increase the declared step budget")
++    prior_facts = producer["facts"]
++    if (
++        prior_facts["source_revision"]["value"] != previous["source_revision"]
++        or prior_facts["source_identity"]["value"] != previous["source_identity"]
++    ):
++        raise ValueError("Original resume contract differs from its producing source")
++    previous_hashes = prior_facts["source_files"]["value"]
++    guard_files = {
++        "src/jaxborg/evaluation/training_capture.py",
++        "scripts/train/algorithms/ippo_jax.py",
++    }
++    # The producing source manifest and its files were verified with the
++    # owned resume state. Only the continuation interfaces may differ.
++    if {k: v for k, v in previous_hashes.items() if k not in guard_files} != {
++        k: v for k, v in provenance.hashes.items() if k not in guard_files
++    }:
++        raise ValueError("A horizon extension cannot change the numerical source closure")
++    expected = {
++        **previous,
++        "source_revision": current["source_revision"],
++        "source_identity": current["source_identity"],
++        "config": {**previous["config"], "TOTAL_TIMESTEPS": after},
++    }
++    if expected != current:
++        raise ValueError("A horizon extension may change only the constant-rate training budget")
+
+
+ def begin_training(
+@@ -278,8 +314,6 @@ def begin_training(
+                 resume_path,
+                 expected_sha256=input_hashes["resume training state"],
+             )
+-            if resume_metadata.get("contract") != resume_contract:
+-                raise ValueError("Resume checkpoint source/configuration/topology contract differs")
+             completed_updates = resume_metadata.get("completed_updates")
+             if type(completed_updates) is not int or not 0 < completed_updates < requested_updates:
+                 raise ValueError("Resume checkpoint must have completed work and remaining declared updates")
+@@ -299,7 +333,14 @@ def begin_training(
+                 or not all(isinstance(origin["checkpoint"].get(key), str) for key in ("model", "sidecar"))
+             ):
+                 raise ValueError("Resume checkpoint must preserve its original zero-step policy lineage")
+-            _validate_resume_lineage(root, resume_metadata, input_hashes["resume training state"], joint=frozen_blue)
++            producer = _validate_resume_lineage(
++                root, resume_metadata, input_hashes["resume training state"], joint=frozen_blue
++            )
++            previous = resume_metadata.get("contract")
++            if getattr(args, "extend_fixed_lr_horizon", False) and scripted_red:
++                _validate_fixed_lr_extension(producer, previous, resume_contract, provenance)
++            elif previous != resume_contract:
++                raise ValueError("Resume checkpoint source/configuration/topology contract differs")
+     config = json_configuration(
+         {
+             "schema_version": 1,

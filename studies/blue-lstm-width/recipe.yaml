@@ -1,0 +1,43 @@
+meta:
+  name: blue_lstm_width
+algorithm: ippo
+cage4_enhanced_obs: true
+mlflow:
+  checkpoint_eval:
+    every_steps: 0
+core:
+  lr: 0.0003
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  ent_coef: 0.01
+  norm_rewards: true
+  anneal_lr: false
+arch:
+  name: recurrent
+  hidden_dim: 256
+  hidden_layers: 1
+  activation: tanh
+  cell: lstm
+  trunk: separate
+train:
+  teams: blue
+  episode_length: 500
+  buffer_size: 5120000
+  minibatch_size: 320000
+  sgd_iterations: 64
+  total_timesteps: 49968000
+  variant: cc4_stock
+eval:
+  variant: cc4_stock
+  topology_sampling: exhaustive
+  checkpoint_scripted_reds:
+    enabled: false
+  after_training: []
+jax:
+  num_envs: 96
+  num_minibatches: 16
+  update_epochs: 4
+  checkpoint_every_updates: 0

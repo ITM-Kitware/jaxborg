@@ -1,0 +1,30 @@
+{
+  "id": "blue-recovery-trace-v1",
+  "kind": "protocol",
+  "metric_definitions": [
+    {
+      "aggregation": "arithmetic mean",
+      "direction": "higher",
+      "name": "blue_return",
+      "sampling_unit": "Fixed diagnostic cases from the original width panel.",
+      "uncertainty": "Single frozen policy and prespecified four configurations; no population inference.",
+      "unit": "score"
+    }
+  ],
+  "required_facts": {
+    "attempt": [],
+    "evaluation": []
+  },
+  "revision": "1",
+  "schema_version": 1,
+  "selection_rule": "explicit",
+  "study_id": "blue-recovery-trace",
+  "trials": [
+    {
+      "condition_id": "width-512",
+      "id": "production-512-42",
+      "matched_unit_id": null,
+      "replicate_id": "training-42"
+    }
+  ]
+}

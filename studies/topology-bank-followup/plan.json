@@ -1,0 +1,56 @@
+{
+  "study_id": "topology-bank-followup",
+  "training_seed": 100,
+  "training_steps": 9984000,
+  "blue_inputs": [
+    "fresh",
+    "bank-a",
+    "bank-b"
+  ],
+  "opponents": [
+    "one",
+    "hundred"
+  ],
+  "pilot": {
+    "blue": "fresh",
+    "opponent": "one",
+    "layout_seeds": [
+      37998,
+      37999
+    ],
+    "episode_roots": [
+      57998,
+      57999
+    ]
+  },
+  "production": {
+    "layout_seeds": [
+      38000,
+      38001,
+      38002,
+      38003,
+      38004,
+      38005,
+      38006,
+      38007,
+      38008,
+      38009
+    ],
+    "episode_roots": [
+      58000,
+      58001,
+      58002,
+      58003,
+      58004
+    ],
+    "bootstrap": {
+      "seed": 382011,
+      "draws": 10000
+    }
+  },
+  "simulator": "JAXborg, cc4_stock, enhanced Blue observations, 500 transitions, zero-sum team reward",
+  "action_selection": "sampled, with the same episode roots for each policy pairing",
+  "selection_rule": "One successful recorded attempt per declared cell; include all paired cases once. Exclude the pilot. Reject incomplete cells from the final contrast.",
+  "decision": "Assess persistence of the bank A minus bank B ordering on an independent layout panel. Report both opponents separately, then their equal-weighted mean and a paired layout bootstrap interval. Report each bank minus fresh as secondary. A positive primary interval whose lower endpoint is above zero supports persistence for these policies. An interval spanning zero leaves persistence unresolved.",
+  "scope": "One selected training seed. New generator seeds and distinct fingerprints from retained fixed banks and the previous evaluation panel. Fresh-generation training did not retain every sampled layout, so exact training overlap cannot be established for that arm."
+}

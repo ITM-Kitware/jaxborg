@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "kind": "protocol",
+  "id": "blue-training-device-scaling:protocol:1",
+  "study_id": "blue-training-device-scaling",
+  "revision": "1",
+  "selection_rule": "explicit",
+  "required_facts": {
+    "attempt": [
+      "resolved_config",
+      "source_files"
+    ],
+    "evaluation": []
+  },
+  "trials": [
+    {
+      "id": "legacy-1",
+      "condition_id": "legacy-1",
+      "replicate_id": "seed-42",
+      "matched_unit_id": "stock-seed-42"
+    },
+    {
+      "id": "mesh-1",
+      "condition_id": "mesh-1",
+      "replicate_id": "seed-42",
+      "matched_unit_id": "stock-seed-42"
+    },
+    {
+      "id": "mesh-2",
+      "condition_id": "mesh-2",
+      "replicate_id": "seed-42",
+      "matched_unit_id": "stock-seed-42"
+    },
+    {
+      "id": "mesh-4",
+      "condition_id": "mesh-4",
+      "replicate_id": "seed-42",
+      "matched_unit_id": "stock-seed-42"
+    }
+  ],
+  "metric_definitions": [
+    {
+      "name": "warm_median_sps",
+      "unit": "environment transitions per second",
+      "direction": "higher",
+      "aggregation": "transitions per update divided by median of five warm update times",
+      "sampling_unit": "completed PPO update",
+      "uncertainty": "none"
+    }
+  ]
+}

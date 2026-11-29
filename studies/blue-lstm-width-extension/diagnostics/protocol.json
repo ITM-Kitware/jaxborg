@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "kind": "protocol",
+  "id": "blue-lstm-late-learning-traces-v1",
+  "study_id": "blue-lstm-width-extension",
+  "revision": "late-learning-1",
+  "selection_rule": "explicit",
+  "required_facts": {
+    "attempt": [],
+    "evaluation": []
+  },
+  "metric_definitions": [
+    {
+      "name": "blue_return",
+      "unit": "score",
+      "direction": "higher",
+      "aggregation": "arithmetic mean",
+      "sampling_unit": "matched training seed and held-out layout",
+      "uncertainty": "Descriptive exploratory replay. Each width has three trained policies."
+    }
+  ],
+  "trials": [
+    {
+      "id": "width-256-seed-42-49968000",
+      "condition_id": "width-256-49968000",
+      "replicate_id": "seed-42",
+      "matched_unit_id": "seed-42"
+    },
+    {
+      "id": "width-256-seed-42-124992000",
+      "condition_id": "width-256-124992000",
+      "replicate_id": "seed-42",
+      "matched_unit_id": "seed-42"
+    },
+    {
+      "id": "width-512-seed-42-49968000",
+      "condition_id": "width-512-49968000",
+      "replicate_id": "seed-42",
+      "matched_unit_id": "seed-42"
+    },
+    {
+      "id": "width-512-seed-42-124992000",
+      "condition_id": "width-512-124992000",
+      "replicate_id": "seed-42",
+      "matched_unit_id": "seed-42"
+    },
+    {
+      "id": "width-256-seed-100-49968000",
+      "condition_id": "width-256-49968000",
+      "replicate_id": "seed-100",
+      "matched_unit_id": "seed-100"
+    },
+    {
+      "id": "width-256-seed-100-124992000",
+      "condition_id": "width-256-124992000",
+      "replicate_id": "seed-100",
+      "matched_unit_id": "seed-100"
+    },
+    {
+      "id": "width-512-seed-100-49968000",
+      "condition_id": "width-512-49968000",
+      "replicate_id": "seed-100",
+      "matched_unit_id": "seed-100"
+    },
+    {
+      "id": "width-512-seed-100-124992000",
+      "condition_id": "width-512-124992000",
+      "replicate_id": "seed-100",
+      "matched_unit_id": "seed-100"
+    },
+    {
+      "id": "width-256-seed-314-49968000",
+      "condition_id": "width-256-49968000",
+      "replicate_id": "seed-314",
+      "matched_unit_id": "seed-314"
+    },
+    {
+      "id": "width-256-seed-314-124992000",
+      "condition_id": "width-256-124992000",
+      "replicate_id": "seed-314",
+      "matched_unit_id": "seed-314"
+    },
+    {
+      "id": "width-512-seed-314-49968000",
+      "condition_id": "width-512-49968000",
+      "replicate_id": "seed-314",
+      "matched_unit_id": "seed-314"
+    },
+    {
+      "id": "width-512-seed-314-124992000",
+      "condition_id": "width-512-124992000",
+      "replicate_id": "seed-314",
+      "matched_unit_id": "seed-314"
+    }
+  ]
+}

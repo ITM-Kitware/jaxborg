@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "kind": "protocol",
+  "id": "blue-lstm-width-v1",
+  "study_id": "blue-lstm-width",
+  "revision": "1",
+  "selection_rule": "explicit",
+  "required_facts": {
+    "attempt": [],
+    "evaluation": []
+  },
+  "metric_definitions": [
+    {
+      "name": "blue_return",
+      "unit": "score",
+      "direction": "higher",
+      "aggregation": "arithmetic mean",
+      "sampling_unit": "independent training seed pair; episode variation conditional on the trained policy",
+      "uncertainty": "Report all three paired differences at each milestone."
+    }
+  ],
+  "trials": [
+    {
+      "id": "smoke-256-42",
+      "condition_id": "smoke-256",
+      "replicate_id": "training-42",
+      "matched_unit_id": "smoke-42"
+    },
+    {
+      "id": "smoke-512-42",
+      "condition_id": "smoke-512",
+      "replicate_id": "training-42",
+      "matched_unit_id": "smoke-42"
+    },
+    {
+      "id": "production-256-42",
+      "condition_id": "width-256",
+      "replicate_id": "training-42",
+      "matched_unit_id": "production-42"
+    },
+    {
+      "id": "production-512-42",
+      "condition_id": "width-512",
+      "replicate_id": "training-42",
+      "matched_unit_id": "production-42"
+    },
+    {
+      "id": "production-256-100",
+      "condition_id": "width-256",
+      "replicate_id": "training-100",
+      "matched_unit_id": "production-100"
+    },
+    {
+      "id": "production-512-100",
+      "condition_id": "width-512",
+      "replicate_id": "training-100",
+      "matched_unit_id": "production-100"
+    },
+    {
+      "id": "production-256-314",
+      "condition_id": "width-256",
+      "replicate_id": "training-314",
+      "matched_unit_id": "production-314"
+    },
+    {
+      "id": "production-512-314",
+      "condition_id": "width-512",
+      "replicate_id": "training-314",
+      "matched_unit_id": "production-314"
+    }
+  ],
+  "extensions": {
+    "blue_lstm_width": {
+      "schema_version": 1,
+      "source": "studies/blue-lstm-width/README.md",
+      "values": {
+        "widths": [
+          256,
+          512
+        ],
+        "training_seeds": [
+          42,
+          100,
+          314
+        ],
+        "steps_per_update": 48000,
+        "training_layouts": 100,
+        "evaluation_layouts": 4,
+        "evaluation_seeds": [
+          21000,
+          21001,
+          21002,
+          21003,
+          21004,
+          21005,
+          21006,
+          21007,
+          21008,
+          21009,
+          21010,
+          21011,
+          21012,
+          21013,
+          21014,
+          21015
+        ],
+        "horizon": 500,
+        "production_updates": [
+          208,
+          520,
+          1041
+        ],
+        "smoke_updates": [
+          3
+        ],
+        "selection": "Select the exact declared milestone from the successful attempt for each trial. Report any missing checkpoint or pair explicitly.",
+        "primary_result": "Per-seed 512 minus 256 mean stock team return at update 1041 on the paired stochastic stock FSM panel."
+      }
+    }
+  }
+}

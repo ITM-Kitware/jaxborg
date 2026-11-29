@@ -1,0 +1,29 @@
+{
+  "opponent": "stock fsm",
+  "threshold": 0.05,
+  "horizon": 500,
+  "checkpoints": [
+    "lstm42-final",
+    "lstm100-final"
+  ],
+  "modes": [
+    "sampled",
+    "argmax",
+    "margin"
+  ],
+  "reserved_layouts": [
+    "reserved-200",
+    "reserved-201",
+    "reserved-202",
+    "reserved-203"
+  ],
+  "formal_episode_roots": [
+    27110001,
+    27110002,
+    27110003,
+    27110004
+  ],
+  "smoke_episode_root": 27110000,
+  "practical_return_difference": 50,
+  "selection_rule": "Every completed declared seed/layout cell in each complete comparison. Report missing cells without substitution or pooling runs."
+}

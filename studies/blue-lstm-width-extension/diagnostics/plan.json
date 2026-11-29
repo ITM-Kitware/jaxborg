@@ -1,0 +1,86 @@
+{
+  "seed": 21000,
+  "heldout_layout_count": 4,
+  "training_log_window_updates": 208,
+  "checkpoints": [
+    49968000,
+    74976000,
+    99984000,
+    124992000
+  ],
+  "replay_cells": [
+    {
+      "id": "width-256-seed-42-49968000",
+      "width": 256,
+      "seed": 42,
+      "steps": 49968000
+    },
+    {
+      "id": "width-256-seed-42-124992000",
+      "width": 256,
+      "seed": 42,
+      "steps": 124992000
+    },
+    {
+      "id": "width-512-seed-42-49968000",
+      "width": 512,
+      "seed": 42,
+      "steps": 49968000
+    },
+    {
+      "id": "width-512-seed-42-124992000",
+      "width": 512,
+      "seed": 42,
+      "steps": 124992000
+    },
+    {
+      "id": "width-256-seed-100-49968000",
+      "width": 256,
+      "seed": 100,
+      "steps": 49968000
+    },
+    {
+      "id": "width-256-seed-100-124992000",
+      "width": 256,
+      "seed": 100,
+      "steps": 124992000
+    },
+    {
+      "id": "width-512-seed-100-49968000",
+      "width": 512,
+      "seed": 100,
+      "steps": 49968000
+    },
+    {
+      "id": "width-512-seed-100-124992000",
+      "width": 512,
+      "seed": 100,
+      "steps": 124992000
+    },
+    {
+      "id": "width-256-seed-314-49968000",
+      "width": 256,
+      "seed": 314,
+      "steps": 49968000
+    },
+    {
+      "id": "width-256-seed-314-124992000",
+      "width": 256,
+      "seed": 314,
+      "steps": 124992000
+    },
+    {
+      "id": "width-512-seed-314-49968000",
+      "width": 512,
+      "seed": 314,
+      "steps": 49968000
+    },
+    {
+      "id": "width-512-seed-314-124992000",
+      "width": 512,
+      "seed": 314,
+      "steps": 124992000
+    }
+  ],
+  "replay_scope": "Exploratory follow-up after the width result. Use the first listed held-out episode root per topology at both endpoints for each original training seed. Require exact return reproduction. Report reward components, recovery and action counts as descriptive outcomes."
+}

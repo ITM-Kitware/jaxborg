@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "kind": "protocol",
+  "id": "blue-hierarchy-from-scratch:protocol:1",
+  "study_id": "blue-hierarchy-from-scratch",
+  "revision": "1",
+  "selection_rule": "explicit",
+  "required_facts": {
+    "attempt": [
+      "resolved_config",
+      "source_files"
+    ],
+    "evaluation": []
+  },
+  "trials": [
+    {
+      "id": "smoke-42",
+      "condition_id": "smoke",
+      "replicate_id": "seed-42",
+      "matched_unit_id": "seed-42"
+    },
+    {
+      "id": "flat-42",
+      "condition_id": "flat",
+      "replicate_id": "seed-42",
+      "matched_unit_id": "seed-42"
+    },
+    {
+      "id": "flat-100",
+      "condition_id": "flat",
+      "replicate_id": "seed-100",
+      "matched_unit_id": "seed-100"
+    },
+    {
+      "id": "alert_router-42",
+      "condition_id": "alert_router",
+      "replicate_id": "seed-42",
+      "matched_unit_id": "seed-42"
+    },
+    {
+      "id": "alert_router-100",
+      "condition_id": "alert_router",
+      "replicate_id": "seed-100",
+      "matched_unit_id": "seed-100"
+    },
+    {
+      "id": "learned_router-42",
+      "condition_id": "learned_router",
+      "replicate_id": "seed-42",
+      "matched_unit_id": "seed-42"
+    },
+    {
+      "id": "learned_router-100",
+      "condition_id": "learned_router",
+      "replicate_id": "seed-100",
+      "matched_unit_id": "seed-100"
+    }
+  ],
+  "metric_definitions": [
+    {
+      "name": "blue_return",
+      "unit": "score",
+      "direction": "higher",
+      "aggregation": "mean over held-out episodes within each policy seed",
+      "sampling_unit": "independently trained policy seed",
+      "uncertainty": "report individual paired seed gaps"
+    }
+  ],
+  "extensions": {
+    "blue_hierarchy": {
+      "schema_version": 1,
+      "source": "preregistered pilot",
+      "values": {
+        "conditions": [
+          "flat",
+          "alert_router",
+          "learned_router"
+        ],
+        "training_seeds": [
+          42,
+          100
+        ],
+        "evaluation_seeds": [
+          24162000,
+          24162001,
+          24162002,
+          24162003,
+          24162004,
+          24162005,
+          24162006,
+          24162007
+        ],
+        "evaluation_policy_seed_offset": 170000,
+        "environment_steps_per_policy": 768000,
+        "rollout_steps": 500,
+        "training_envs": 64,
+        "updates": 24,
+        "smoke": {
+          "training_envs": 4,
+          "rollout_steps": 32,
+          "updates": 2
+        },
+        "checkpoints": [
+          "initial",
+          "final"
+        ],
+        "selection": "Use every complete declared trial and every held-out seed. A missing trial makes the paired comparison incomplete. Log intermediate rewards without selecting checkpoints."
+      }
+    }
+  }
+}

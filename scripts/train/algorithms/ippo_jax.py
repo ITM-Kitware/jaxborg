@@ -46,7 +46,7 @@ if str(_REPO_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT / "src"))
 
 from jaxborg.actions.masking import compute_blue_action_mask
-from jaxborg.checkpoint import save_jax_params, write_sidecar
+from jaxborg.checkpoint import JAX_POLICY_FORMAT, save_jax_params, write_sidecar
 from jaxborg.evaluation.jax_env_factory import make_jax_env
 from jaxborg.metrics_schema import make_row
 from jaxborg.mlflow_setup import start_run
@@ -83,7 +83,7 @@ def compute_value_loss(value, old_value, targets, clip_eps, clip_value_loss):
     return 0.5 * jnp.maximum(value_losses, value_losses_clipped).mean()
 
 
-def make_train(config, network):
+def make_train(config, network, *, action_mask=compute_blue_action_mask):
     """Build env and a single JIT'd collect_and_update fn from a flat config."""
     num_envs = config["NUM_ENVS"]
     variant: GameVariant = config["TRAIN_VARIANT"]
@@ -120,7 +120,7 @@ def make_train(config, network):
     @partial(jax.jit, donate_argnums=(0, 1, 2, 3, 4))
     def _collect_and_update(train_state, env_state, obs, rng, reward_norm_state):
         _agent_ids = jnp.arange(num_agents)
-        _mask_over_envs = jax.vmap(compute_blue_action_mask, in_axes=(0, None, 0))
+        _mask_over_envs = jax.vmap(action_mask, in_axes=(0, None, 0))
         _mask_over_agents = jax.vmap(_mask_over_envs, in_axes=(None, 0, None))
 
         _info_acc_init = {
@@ -356,7 +356,7 @@ def main():
     print(f"  arch={recipe['arch']['name']} hidden_dim={config['HIDDEN_DIM']}")
     print("=" * 60, flush=True)
 
-    run = start_run(recipe, backend="jax", seed=args.seed)
+    run = start_run(recipe, backend="jax", seed=args.seed, extra_tags={"checkpoint_format": JAX_POLICY_FORMAT})
     train_run_id = run.info.run_id
 
     t0 = time.perf_counter()
