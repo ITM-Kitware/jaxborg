@@ -13,3 +13,4 @@ The methods use shared recording and replay interfaces. Supply the checkpoints, 
 - [Evaluate CLEF forecasts for defensive routing](clef-blue-router/README.md)
 - [Measure single-policy Blue training across devices](blue-training-device-scaling/README.md)
 - [Compare jointly learned Blue hierarchy and flat PPO](blue-hierarchy-from-scratch/README.md)
+- [Compare Blue LSTM widths at matched budgets](blue-lstm-width/README.md)
