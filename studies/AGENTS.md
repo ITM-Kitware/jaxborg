@@ -1,6 +1,6 @@
 # Study instructions
 
-Read the [study guide](README.md) before planning, running, analyzing, or reporting a study.
+Read the [study guide](GUIDE.md) before planning, running, analyzing, or reporting a study.
 
 - Check related studies and retained evidence before scheduling new work. Reuse their recorded entry points and analysis where the comparison still applies.
 - Before launch, commit the study and any runtime changes. Verify clean checkouts and record their full Git commit IDs. Keep those revisions retrievable when sharing the study.

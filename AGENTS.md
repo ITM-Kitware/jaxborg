@@ -1,4 +1,4 @@
-For study planning, execution, analysis or reporting, follow the [study guide](studies/README.md).
+For study planning, execution, analysis or reporting, follow the [study guide](studies/GUIDE.md).
 
 ## Commands
 
