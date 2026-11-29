@@ -1,0 +1,45 @@
+{
+  "question": "Does released H-MARL Expert reproduce its stock CAGE 4 return, and does the same frozen defender behave equivalently across CybORG and JAXborg?",
+  "native": {
+    "defender": "H-MARL Expert, h-marl-3policy, saved_policies/sub/iter_49",
+    "source": "https://github.com/adityavs14/Hierarchical-MARL",
+    "revision": "6fe960f5931f2d7dc5ef522f09ca4a179f377ee4",
+    "checkpoint_md5_of_sorted_md5s": "fd9e9172fd56b723fedca72ce0e78a16",
+    "cyborg_source": "https://github.com/cage-challenge/cage-challenge-4",
+    "cyborg_revision": "8c3c50ca54b176c2de199847944e8dcc035497e3",
+    "audit": "https://arxiv.org/html/2611.14068v1#S2",
+    "paper_mean": -129.53,
+    "paper_episode_sd": 44.6,
+    "scenario": "stock randomized layout and Green, fixed stock benchmark opponent",
+    "action_selection": "released Torch sampling",
+    "nominal_horizon": 500,
+    "score": "released evaluator's cumulative Blue team reward and terminal convention",
+    "smoke": {
+      "seed": 23010000,
+      "episodes": 2
+    },
+    "formal": {
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "episodes_per_seed": 10
+    },
+    "replicates": "one fixed checkpoint; ten independently seeded evaluator streams; no independently trained policies",
+    "selection": "All ten designated streams and their ordered episodes; preserve preflight separately; report any shortfall without substitution."
+  },
+  "new_jaxborg": {
+    "status": "pending compatible frozen Blue observation adapter",
+    "design": "Repeat the paired stock comparison on the requested base with one released Blue checkpoint, matching initial scenarios, action sampling, scoring, horizon, and observable inputs. Run one disjoint pair first. Use the fixed stock opponent unchanged. Select every declared complete pair and report coverage.",
+    "decision": "Use a prespecified paired equivalence test at the historical diagnostic margin of plus or minus 10 points. Report per-component differences to locate remaining discrepancies.",
+    "budget": "one disjoint pair, then 100 paired episodes; no training or checkpoint selection"
+  }
+}
