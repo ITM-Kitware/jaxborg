@@ -7,3 +7,4 @@ Browse each study's README for its question, methods, and findings. See the [stu
 The methods use shared recording and replay interfaces. Supply the checkpoints, cases, and MLflow endpoint for the run under review. For studies with a separate stock CAGE 4 trainer or evaluator, use a clean runtime checkout supporting the recorded interfaces and the specified observation contract. The [recorded study runtime](https://github.com/ITM-Kitware/jaxborg/tree/a178ff284866ae12a84196759a594406dc81bbc3) is a starting point for the runtime patches and separate-checkout launchers.
 
 - [Reproduce the published CAGE 4 defender baseline](cage4-published-baseline/README.md)
+- [Compare Blue action selection at low probability margins](blue-action-margin/README.md)

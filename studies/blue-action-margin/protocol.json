@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "kind": "protocol",
+  "id": "blue-action-margin-v1",
+  "study_id": "blue-action-margin",
+  "revision": "1",
+  "selection_rule": "explicit",
+  "required_facts": {
+    "attempt": [
+      "source_revision"
+    ],
+    "evaluation": []
+  },
+  "metric_definitions": [
+    {
+      "name": "blue_return",
+      "unit": "score",
+      "direction": "higher",
+      "aggregation": "arithmetic mean",
+      "sampling_unit": "matched episode root across four fixed reserved layouts",
+      "uncertainty": "Report each frozen policy separately. Diagnostic percentile bootstrap over paired episode-root means."
+    }
+  ],
+  "trials": [
+    {
+      "id": "smoke-lstm42-final-sampled",
+      "condition_id": "smoke-sampled",
+      "replicate_id": "lstm42-final",
+      "matched_unit_id": "smoke-lstm42-final"
+    },
+    {
+      "id": "smoke-lstm42-final-argmax",
+      "condition_id": "smoke-argmax",
+      "replicate_id": "lstm42-final",
+      "matched_unit_id": "smoke-lstm42-final"
+    },
+    {
+      "id": "smoke-lstm42-final-margin",
+      "condition_id": "smoke-margin",
+      "replicate_id": "lstm42-final",
+      "matched_unit_id": "smoke-lstm42-final"
+    },
+    {
+      "id": "formal-lstm42-final-sampled",
+      "condition_id": "formal-sampled",
+      "replicate_id": "lstm42-final",
+      "matched_unit_id": "formal-lstm42-final"
+    },
+    {
+      "id": "formal-lstm42-final-argmax",
+      "condition_id": "formal-argmax",
+      "replicate_id": "lstm42-final",
+      "matched_unit_id": "formal-lstm42-final"
+    },
+    {
+      "id": "formal-lstm42-final-margin",
+      "condition_id": "formal-margin",
+      "replicate_id": "lstm42-final",
+      "matched_unit_id": "formal-lstm42-final"
+    },
+    {
+      "id": "formal-lstm100-final-sampled",
+      "condition_id": "formal-sampled",
+      "replicate_id": "lstm100-final",
+      "matched_unit_id": "formal-lstm100-final"
+    },
+    {
+      "id": "formal-lstm100-final-argmax",
+      "condition_id": "formal-argmax",
+      "replicate_id": "lstm100-final",
+      "matched_unit_id": "formal-lstm100-final"
+    },
+    {
+      "id": "formal-lstm100-final-margin",
+      "condition_id": "formal-margin",
+      "replicate_id": "lstm100-final",
+      "matched_unit_id": "formal-lstm100-final"
+    }
+  ]
+}
