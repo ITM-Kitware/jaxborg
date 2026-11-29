@@ -8,6 +8,12 @@ Start with the decision the result could change. Cite the motivating paper, slid
 
 Record the conditions, controls, independent runs, evaluation cases, budget and selection rule before running. State how missing cases will be handled. Label comparisons chosen after seeing outcomes as exploratory.
 
+## Run or revisit a study
+
+Use the recorded entry point with the protocol, trial, source revision, and an explicit evidence root. Supply site-specific storage paths, tracking endpoints, interpreter paths, and caches through the execution environment.
+
+For a replay, use the runtime and policy revisions recorded for the selected run. Put rebuilds in a fresh directory and retain the original evidence. Identify the producing run and exact artifact selection in the study README or its linked run record.
+
 ## Write the study README
 
 Use these headings. Put the important words first. Aim for one or two sentences per section, or use short bullets or a table when readers need to compare values.
@@ -28,5 +34,5 @@ Read the resolved settings and the analyzer. In Jaxborg, check checkpoint and tr
 
 - **In Git** keep the question, protocol, recipe or configuration, analysis code and rebuild command. Put lengthy execution instructions in a linked file when needed.
 - **In shared storage** keep selected checkpoints, resolved settings and per-episode measurements. Retain traces or logs used to support a finding. Link the selected run or versioned artifact manifest. Keep filenames, hashes and run settings there.
-- **For each reported version** link the exact input selection and both code revisions, using the run record where available. Give a changed selection or calculation a new report, link the prior version and say what changed.
-- **Before handoff** retrieve the selected inputs in a fresh directory and rebuild one reported value. Disclose any unavailable evidence or unverified result.
+- **For each reported version** link the run ID or versioned manifest, the selected artifact names and hashes, and the runtime and analysis revisions. Give a changed selection or calculation a new report, link the prior version and say what changed.
+- **Before handoff** retrieve the selected inputs in a fresh directory and rebuild one reported value. Check that the source and evidence links work for the intended readers. Disclose any unavailable evidence or unverified result.
