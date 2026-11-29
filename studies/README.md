@@ -9,3 +9,4 @@ The methods use shared recording and replay interfaces. Supply the checkpoints, 
 - [Reproduce the published CAGE 4 defender baseline](cage4-published-baseline/README.md)
 - [Compare Blue action selection at low probability margins](blue-action-margin/README.md)
 - [Test stock-layout bank transfer on a second panel](topology-bank-followup/README.md)
+- [Compare masked distillation of H-MARL Expert Blue](expert-blue-distillation/README.md)

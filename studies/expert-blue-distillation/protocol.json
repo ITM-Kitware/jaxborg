@@ -1,0 +1,41 @@
+{
+  "schema": "expert_blue_distillation_v1",
+  "study": "expert-blue-distillation",
+  "native_cyborg": "8c3c50ca54b176c2de199847944e8dcc035497e3",
+  "teacher_source": "6fe960f5931f2d7dc5ef522f09ca4a179f377ee4",
+  "checkpoint_digest": "fd9e9172fd56b723fedca72ce0e78a16",
+  "horizon": 500,
+  "episodes_per_stream": 2,
+  "smoke_seed": 23150999,
+  "train_seeds": [
+    23150000,
+    23150001,
+    23150002,
+    23150003
+  ],
+  "validation_seeds": [
+    23150100,
+    23150101
+  ],
+  "test_seeds": [
+    23150200,
+    23150201,
+    23150202,
+    23150203
+  ],
+  "fit_seed": 2407136,
+  "epochs": 12,
+  "hidden_width": 64,
+  "batch_size": 256,
+  "learning_rate": 0.001,
+  "conditions": [
+    "released",
+    "soft",
+    "sampled"
+  ],
+  "selection": "Use every scheduled complete stream. Freeze weights at the declared epoch. Evaluate all three on the same held-out evaluator streams, using sampled legal actions. Report missing streams and do not replace cases.",
+  "purpose": "Determine whether a small actor trained on the released masked distribution is a credible initializer for a later controlled PPO experiment.",
+  "evaluation_reset_stride": 1000,
+  "evaluation_attempt": "evaluate-matched-v2",
+  "evaluation_amendment": "Use separately seeded resets per episode across arms and verify matching initial layouts. The first evaluation let episode two inherit each policy's prior native RNG stream."
+}
