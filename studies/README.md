@@ -10,9 +10,11 @@ Record the conditions, controls, independent runs, evaluation cases, budget and 
 
 ## Run or revisit a study
 
+Before launching, commit the study code and any changes to the simulator, trainer, or evaluator used by the run. Keep independently reviewable changes to shared code in separate commits. Launch from clean checkouts and record the full Git commit IDs in the run record, including the study and runtime revisions when they are separate.
+
 Use the recorded entry point with the protocol, trial, source revision, and an explicit evidence root. Supply site-specific storage paths, tracking endpoints, interpreter paths, and caches through the execution environment.
 
-For a replay, use the runtime and policy revisions recorded for the selected run. Put rebuilds in a fresh directory and retain the original evidence. Identify the producing run and exact artifact selection in the study README or its linked run record.
+For a replay, use the runtime and policy revisions recorded for the selected run. Put rebuilds in a fresh directory and retain the original evidence. Identify the producing run and exact artifact selection in the study README or its linked run record. Keep the original execution revisions retrievable from a Git ref or source archive available to the intended readers, including after a study is rebased or moved into a shared branch.
 
 ## Write the study README
 
