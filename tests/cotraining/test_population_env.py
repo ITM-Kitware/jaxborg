@@ -6,6 +6,7 @@ from flax import struct
 
 from jaxborg.env import ScenarioEnvState
 from jaxborg.opponent_population import OpponentPopulationSettings
+from jaxborg.parity.fsm_red_env import FsmStepContext
 from jaxborg.population_env import PopulationCC4Env
 from jaxborg.reward_config import RewardConfig
 from jaxborg.scenarios.cc4.game_variant import GameVariant
@@ -50,16 +51,21 @@ class _Joint:
             for name in self.blue_agents + self.red_agents
         }
 
-    def step_env(self, key, state, actions):
-        del key, actions
+    def _translate_actions(self, key, state, actions):
+        del key, state
+        return {**actions, "red_0": jnp.int32(0)}
+
+    def step_env(self, key, state, actions, red_primary_session_only=None):
+        del key, red_primary_session_only
         state = state.replace(state=state.state.replace(time=state.state.time + 1))
         done = state.state.time >= 2
+        source = actions["red_0"]
         return (
             self.get_obs(state),
             state,
-            {"blue_0": jnp.float32(0), "red_0": jnp.float32(0)},
+            {"blue_0": source.astype(jnp.float32), "red_0": -source.astype(jnp.float32)},
             {"blue_0": done, "red_0": done, "__all__": done},
-            {"source": jnp.int32(0)},
+            {"source": source},
         )
 
 
@@ -72,19 +78,29 @@ class _Scripted(_Joint):
         return state.replace(state=state.state.replace(knowledge=jnp.int32(-1)))
 
     def step_env(self, key, state, actions):
-        assert set(actions) == {"blue_0"}
-        assert "host_resilience_role" in state.extras
-        _, state, _, dones, _ = super().step_env(key, state, actions)
-        # Represent selector-side and post-step FSM bookkeeping, both of
-        # which the adapter must preserve verbatim rather than reimplement.
-        state = state.replace(state=state.state.replace(knowledge=state.state.knowledge + self.source))
+        key, inner, actions, context = self.prepare_step(key, state, actions)
+        _, inner, rewards, dones, info = super().step_env(key, inner, actions)
+        inner = self.finish_step(inner, context)
+        state = state.replace(state=inner.state)
         return (
             {"blue_0": self.get_obs(state)["blue_0"]},
             state,
-            {"blue_0": jnp.float32(self.source)},
+            {"blue_0": rewards["blue_0"]},
             {"blue_0": dones["blue_0"], "__all__": dones["__all__"]},
-            {"source": jnp.int32(self.source)},
+            info,
         )
+
+    def prepare_step(self, key, state, actions):
+        assert set(actions) == {"blue_0"}
+        assert "host_resilience_role" in state.extras
+        values = jnp.array([self.source], dtype=jnp.int32)
+        context = FsmStepContext(state.state, values, values, values, jnp.ones(1, dtype=jnp.bool_))
+        return key, ScenarioEnvState(state.state, state.const), {**actions, "red_0": values[0]}, context
+
+    def finish_step(self, state, context):
+        # Represent selector-side and post-step FSM bookkeeping, both of
+        # which the adapter must preserve verbatim rather than reimplement.
+        return state.replace(state=state.state.replace(knowledge=state.state.knowledge + context.target_hosts[0]))
 
 
 @pytest.fixture
@@ -182,6 +198,47 @@ def test_population_partial_reset_leaves_live_games_untouched(cheap_native_envs)
     np.testing.assert_array_equal(after.state.time, [1, 0, 1, 0])
     np.testing.assert_array_equal(after.opponent_id[::2], states.opponent_id[::2])
     np.testing.assert_array_equal(after.const[::2], states.const[::2])
+
+
+def test_population_batch_traces_one_shared_simulator_step(cheap_native_envs, monkeypatch):
+    calls = []
+    original = _Joint.step_env
+
+    def count_step(self, *args, **kwargs):
+        calls.append(1)
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(_Joint, "step_env", count_step)
+    env = _env((20, 20, 20, 20, 20))
+    keys = jax.random.split(jax.random.PRNGKey(21), 5)
+    _, state = env.reset_batch(keys, jax.random.PRNGKey(22))
+    state = state.replace(opponent_id=jnp.arange(5, dtype=jnp.int32))
+    actions = {name: jnp.zeros(5, jnp.int32) for name in (*env.blue_agents, *env.red_agents)}
+    _, after, rewards, _, info = env.step_batch(keys, state, actions)
+    np.testing.assert_array_equal(info["source"], np.arange(5))
+    np.testing.assert_array_equal(rewards["blue_0"], np.arange(5))
+    np.testing.assert_array_equal(after.state.knowledge, state.state.knowledge + np.arange(5))
+    assert len(calls) == 1
+
+
+def test_unconfigured_population_ids_keep_the_learned_fallback(cheap_native_envs, monkeypatch):
+    original = _Joint.step_env
+
+    def record_session_rule(self, *args, **kwargs):
+        obs, state, rewards, dones, info = original(self, *args, **kwargs)
+        return obs, state, rewards, dones, {**info, "primary": kwargs["red_primary_session_only"]}
+
+    monkeypatch.setattr(_Joint, "step_env", record_session_rule)
+    env = _env()  # Only the FSM branch is configured.
+    key = jax.random.PRNGKey(24)
+    _, state = env.reset(key)
+    for opponent in (-1, 0, 1, 2, 3, 4, 9):
+        _, _, _, _, info = env.step_env(
+            key,
+            state.replace(opponent_id=jnp.int32(opponent)),
+            {"blue_0": jnp.int32(0), "red_0": jnp.int32(0)},
+        )
+        assert bool(info["primary"]) == (opponent != 1)
 
 
 def test_population_cia_rejects_incompatible_topologies():

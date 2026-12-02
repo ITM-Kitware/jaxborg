@@ -39,11 +39,22 @@ from jaxborg.scenarios.cc4.red_fsm import (
     fsm_red_schedule_post_step_update,
 )
 from jaxborg.scenarios.cc4.red_selectors import RedSelector, fsm_selector
-from jaxborg.state import SimulatorConst
+from jaxborg.state import SimulatorConst, SimulatorState
 
 # An ExtrasFactory builds the per-episode extras dict at reset.
 # Default = no extras. Resilience uses one to assign auth/db/web roles.
 ExtrasFactory = Callable[[chex.PRNGKey, SimulatorConst], Dict[str, jax.Array]]
+
+
+@struct.dataclass
+class FsmStepContext:
+    """Selector bookkeeping needed after the shared simulator step."""
+
+    state_before: SimulatorState
+    target_hosts: jax.Array
+    target_subnets: jax.Array
+    fsm_actions: jax.Array
+    eligible: jax.Array
 
 
 def _empty_extras_factory(key: chex.PRNGKey, const: SimulatorConst) -> Dict[str, jax.Array]:
@@ -310,13 +321,29 @@ class FsmRedCC4Env(MultiAgentEnv):
         env_state: FsmRedEnvState,
         blue_actions: Dict[str, chex.Array],
     ) -> Tuple[Dict[str, chex.Array], FsmRedEnvState, Dict[str, float], Dict[str, bool], Dict]:
+        key, inner, all_actions, context = self.prepare_step(key, env_state, blue_actions)
+        obs, inner, rewards, dones, info = self._env.step_env(key, inner, all_actions)
+        inner = self.finish_step(inner, context)
+        out_state = FsmRedEnvState(state=inner.state, const=inner.const, extras=env_state.extras)
+
+        blue_obs = {a: obs[a] for a in self.agents}
+        blue_rewards = {a: rewards[a] for a in self.agents}
+        blue_dones = {a: dones[a] for a in self.agents}
+        blue_dones["__all__"] = dones["__all__"]
+        return blue_obs, out_state, blue_rewards, blue_dones, info
+
+    def prepare_step(self, key, env_state, blue_actions):
+        """Select raw actions without executing the simulator.
+
+        Population training selects learned/scripted inputs first, allowing
+        all opponents to share one batched simulator invocation.
+        """
         host_resilience_role = env_state.extras["host_resilience_role"]
 
         key, key_red = jax.random.split(key)
         red_keys = jax.random.split(key_red, NUM_RED_AGENTS)
 
         state_before = fsm_red_apply_delayed_update(env_state.state)
-        active_before = state_before.red_agent_active
         (
             red_action_arr,
             target_hosts_arr,
@@ -327,16 +354,18 @@ class FsmRedCC4Env(MultiAgentEnv):
         ) = self._red_selector(state_before, env_state.const, host_resilience_role, red_keys)
 
         red_actions = {f"red_{r}": red_action_arr[r] for r in range(NUM_RED_AGENTS)}
-        target_hosts = [target_hosts_arr[r] for r in range(NUM_RED_AGENTS)]
-        target_subnets = [target_subnets_arr[r] for r in range(NUM_RED_AGENTS)]
-        fsm_actions = [fsm_actions_arr[r] for r in range(NUM_RED_AGENTS)]
-        eligible_flags = [eligible_arr[r] for r in range(NUM_RED_AGENTS)]
         if self._extras_factory is not _empty_extras_factory:
             sim_state = sim_state.replace(host_resilience_role=host_resilience_role)
         inner = ScenarioEnvState(state=sim_state, const=env_state.const)
 
         all_actions = {**blue_actions, **red_actions}
-        obs, inner, rewards, dones, info = self._env.step_env(key, inner, all_actions)
+        context = FsmStepContext(state_before, target_hosts_arr, target_subnets_arr, fsm_actions_arr, eligible_arr)
+        return key, inner, all_actions, context
+
+    def finish_step(self, inner, context):
+        """Apply the FSM observation bookkeeping after simulator execution."""
+        state_before = context.state_before
+        active_before = state_before.red_agent_active
 
         # Post-fix: CybORG's reassignment adds start host to aspace.ip_address,
         # but the FSM agent's host_states only includes hosts observed via
@@ -362,19 +391,13 @@ class FsmRedCC4Env(MultiAgentEnv):
             state_before,
             inner.state,
             inner.const,
-            target_hosts,
-            target_subnets,
-            fsm_actions,
-            eligible_flags,
+            context.target_hosts,
+            context.target_subnets,
+            context.fsm_actions,
+            context.eligible,
             executed_flags,
         )
-        out_state = FsmRedEnvState(state=new_state, const=inner.const, extras=env_state.extras)
-
-        blue_obs = {a: obs[a] for a in self.agents}
-        blue_rewards = {a: rewards[a] for a in self.agents}
-        blue_dones = {a: dones[a] for a in self.agents}
-        blue_dones["__all__"] = dones["__all__"]
-        return blue_obs, out_state, blue_rewards, blue_dones, info
+        return inner.replace(state=new_state)
 
     # ------------------------------------------------------------------
     # Observers

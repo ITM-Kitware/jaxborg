@@ -50,6 +50,7 @@ def apply_all_actions(
     red_overrides: RedAgentOverrides | None = None,
     blue_keys: jnp.ndarray = None,
     red_creation_visible_sessions_override: jnp.ndarray | None = None,
+    red_primary_session_only: jax.Array | None = None,
 ) -> SimulatorState:
     """Apply one CybORG step in CybORG's deterministic priority order.
 
@@ -116,6 +117,10 @@ def apply_all_actions(
             if red_creation_visible_sessions_override is None
             else red_creation_visible_sessions_override[r]
         )
+        if red_primary_session_only is not None:
+            # Mixed learned/FSM batches select the rule per environment at
+            # the same pre-green snapshot used by the standalone FSM path.
+            creation_visible_sessions = jnp.where(red_primary_session_only, 1, creation_visible_sessions)
         state = process_red_with_duration(
             state,
             const,
@@ -689,6 +694,7 @@ class ScenarioEnv(MultiAgentEnv):
         env_state: ScenarioEnvState,
         actions: Dict[str, chex.Array],
         red_creation_visible_sessions_override: jnp.ndarray | None = None,
+        red_primary_session_only: jax.Array | None = None,
     ) -> Tuple[Dict[str, chex.Array], ScenarioEnvState, Dict[str, float], Dict[str, bool], Dict]:
         state = env_state.state
         const = env_state.const
@@ -726,6 +732,7 @@ class ScenarioEnv(MultiAgentEnv):
             red_overrides=RedAgentOverrides.identity(n_red),
             blue_keys=blue_keys,
             red_creation_visible_sessions_override=red_creation_visible_sessions_override,
+            red_primary_session_only=red_primary_session_only,
         )
 
         reward_breakdown = compute_reward_breakdown(

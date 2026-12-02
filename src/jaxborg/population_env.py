@@ -13,7 +13,7 @@ from flax import struct
 from jaxborg.env import ScenarioEnvState
 from jaxborg.evaluation.jax_env_factory import make_jax_env, make_joint_jax_env
 from jaxborg.opponent_population import OPPONENT_NAMES, OpponentPopulationSettings
-from jaxborg.parity.fsm_red_env import FsmRedEnvState, _empty_extras_factory
+from jaxborg.parity.fsm_red_env import FsmRedEnvState, FsmStepContext, _empty_extras_factory
 from jaxborg.scenarios.cc4.topology_roles import assign_resilience_roles_from_const
 
 
@@ -97,31 +97,46 @@ class PopulationCC4Env:
 
     @partial(jax.jit, static_argnums=0)
     def step_env(self, key, state, actions):
+        """Select opponent inputs, then simulate each environment only once.
+
+        A vmapped switch over complete environment steps executes every
+        branch. Keep only action selection inside the switch so the costly
+        Blue/Green/Red simulation is shared by all population members.
+        """
+
         def learned(_):
-            _, inner, rewards, dones, info = self.joint.step_env(
-                key, ScenarioEnvState(state.state, state.const), actions
-            )
-            return inner, rewards, dones, info
+            key_translate, key_env = jax.random.split(key)
+            inner = ScenarioEnvState(state.state, state.const)
+            raw_actions = self.joint._translate_actions(key_translate, inner, actions)
+            zeros = jnp.zeros(len(self.red_agents), dtype=jnp.int32)
+            context = FsmStepContext(state.state, zeros, zeros, zeros, jnp.zeros(len(self.red_agents), dtype=jnp.bool_))
+            return key_env, inner, raw_actions, context, jnp.asarray(True)
 
         def scripted_branch(env):
             def step(_):
-                _, inner, blue_rewards, blue_dones, info = env.step_env(
+                prepared = env.prepare_step(
                     key,
                     FsmRedEnvState(state.state, state.const, state.extras),
-                    {name: actions[name] for name in self.blue_agents},
+                    {name: jnp.asarray(actions[name], dtype=jnp.int32) for name in self.blue_agents},
                 )
-                # These synthetic Red rewards are masked out of PPO; expose a
-                # homogeneous joint API while reusing the complete FSM step.
-                rewards = {**blue_rewards, **dict.fromkeys(self.red_agents, -blue_rewards[self.blue_agents[0]])}
-                dones = {**blue_dones, **dict.fromkeys(self.red_agents, blue_dones["__all__"])}
-                return ScenarioEnvState(inner.state, inner.const), rewards, dones, info
+                return (*prepared, jnp.asarray(False))
 
             return step
 
         branches = [learned] + [
             scripted_branch(self.scripted[name]) if name in self.scripted else learned for name in OPPONENT_NAMES[1:]
         ]
-        inner, rewards, dones, info = jax.lax.switch(state.opponent_id, branches, None)
+        key_env, inner, raw_actions, context, is_learned = jax.lax.switch(state.opponent_id, branches, None)
+        _, inner, rewards, dones, info = self.joint._env.step_env(
+            key_env, inner, raw_actions, red_primary_session_only=is_learned
+        )
+        inner = jax.lax.cond(is_learned, lambda s: s, lambda s: self._reset_fsm.finish_step(s, context), inner)
+        # Scripted Red rewards are placeholders masked out of PPO, including
+        # when learned Red uses the non-zero-sum "damage" reward mode.
+        rewards = {
+            **rewards,
+            **{name: jnp.where(is_learned, rewards[name], -rewards[self.blue_agents[0]]) for name in self.red_agents},
+        }
         next_state = state.replace(state=inner.state, const=inner.const)
         return self.get_obs(next_state), next_state, rewards, dones, info
 
