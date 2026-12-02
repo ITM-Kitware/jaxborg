@@ -4,6 +4,7 @@ For every pair of durable periodic checkpoints ``(i - 1, i)``, evaluate the
 current Blue policy against the prior Red policy and the current Red policy
 against the prior Blue policy.  The same evaluation seeds are used in both
 directions so the two curves remain paired.
+``include_final`` also compares the exact final bundle with its predecessor.
 """
 
 from __future__ import annotations
@@ -30,6 +31,7 @@ _ALLOWED_SETTINGS = {
     "deterministic",
     "required",
     "max_checkpoints",
+    "include_final",
 }
 
 
@@ -71,6 +73,7 @@ class PlayPriorsSettings:
     deterministic: bool = False
     required: bool = True
     max_checkpoints: int = 6
+    include_final: bool = False
 
     @classmethod
     def from_recipe(cls, recipe: Mapping[str, Any]) -> PlayPriorsSettings:
@@ -95,12 +98,15 @@ class PlayPriorsSettings:
         required = raw.get("required", True)
         episodes_per_seed = raw.get("episodes_per_seed", 1)
         max_checkpoints = raw.get("max_checkpoints", 6)
+        include_final = raw.get("include_final", False)
         if not isinstance(enabled, bool):
             raise ValueError("eval.play_priors.enabled must be a boolean")
         if not isinstance(deterministic, bool):
             raise ValueError("eval.play_priors.deterministic must be a boolean")
         if not isinstance(required, bool):
             raise ValueError("eval.play_priors.required must be a boolean")
+        if not isinstance(include_final, bool):
+            raise ValueError("eval.play_priors.include_final must be a boolean")
         for name, value in (("episodes_per_seed", episodes_per_seed), ("max_checkpoints", max_checkpoints)):
             if isinstance(value, bool) or not isinstance(value, int):
                 raise ValueError(f"eval.play_priors.{name} must be an integer")
@@ -117,6 +123,7 @@ class PlayPriorsSettings:
             deterministic=deterministic,
             required=required,
             max_checkpoints=max_checkpoints,
+            include_final=include_final,
         )
 
 
@@ -349,9 +356,11 @@ def run_play_priors(
     resolved_model = Path(final_model).expanduser().resolve()
     backend = _backend_from_model(resolved_model)
     checkpoints = find_periodic_checkpoints(resolved_model, recipe)
+    if settings.include_final:
+        checkpoints = with_final_checkpoint(checkpoints, resolved_model, recipe, setting="eval.play_priors")
     if len(checkpoints) < 2:
         raise ValueError(
-            "eval.play_priors requires at least two saved periodic checkpoints; "
+            "eval.play_priors requires at least two saved checkpoints; "
             f"found {len(checkpoints)} in {resolved_model.parent}"
         )
     # Pairs are adjacent within the subsample, not on disk: a 960k-step stride

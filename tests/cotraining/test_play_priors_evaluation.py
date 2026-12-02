@@ -106,6 +106,7 @@ def test_settings_accept_boolean_and_expanded_mapping():
     [
         ({"seeds": []}, "at least one"),
         ({"episodes_per_seed": 0}, "must be positive"),
+        ({"include_final": 1}, "include_final must be a boolean"),
         ({"unexpected": 1}, "unknown settings"),
         ("yes", "boolean or mapping"),
     ],
@@ -230,10 +231,73 @@ def test_evaluates_each_adjacent_pair_in_both_directions_and_logs_curves(tmp_pat
                 "eval.play_priors.blue_vs_prior_red.mean_reward": 3.0,
                 "eval.play_priors.red_vs_prior_blue.mean_reward": -6.0,
                 "eval.play_priors.prior_step": 40.0,
+                "eval.play_priors.blue_vs_prior_red.blue.mean_reward_default": 3.0,
+                "eval.play_priors.blue_vs_prior_red.blue.std_reward_default": 2.0**0.5,
+                "eval.play_priors.red_vs_prior_blue.blue.mean_reward_default": 6.0,
+                "eval.play_priors.red_vs_prior_blue.blue.std_reward_default": 2.0**0.5,
             },
             80,
         )
     ]
+
+
+@pytest.mark.parametrize("duplicate_final", [False, True])
+def test_play_priors_includes_final_bundle_in_rounded_checkpoint_history(tmp_path, monkeypatch, duplicate_final):
+    from jaxborg import recipe as recipe_module
+
+    recipe = _recipe(play_priors={"include_final": True, "max_checkpoints": 7, "seeds": [1000]})
+    recipe["train"].update(episode_length=500, total_timesteps=70_000_000)
+    recipe["jax"].update(num_envs=96, checkpoint_every_updates=209)
+    final_step = 69_984_000
+    stride = 10_032_000
+    recipe["run"] = {"train_run_id": "alignment-run", "total_steps": final_step}
+    model = tmp_path / "model_final.safetensors"
+    model.touch()
+    # The trainer writes only model_final at the last update. Also exercise a
+    # final update on the periodic cadence with a duplicate periodic save.
+    if duplicate_final:
+        final_step = 7 * stride
+        recipe["run"]["total_steps"] = final_step
+    periodic_steps = [index * stride for index in range(1, 7)]
+    for step in periodic_steps + ([final_step] if duplicate_final else []):
+        (tmp_path / f"checkpoint_{step}.safetensors").touch()
+        (tmp_path / f"recipe_checkpoint_{step}.yaml").write_text(
+            yaml.safe_dump({"run": {"train_run_id": "alignment-run", "total_steps": step}})
+        )
+    monkeypatch.setattr(recipe_module, "project_eval", lambda *_args, **_kwargs: {"TOPOLOGY_BANK": ()})
+    calls = []
+    logged_steps = []
+
+    def evaluate(blue, red, **_kwargs):
+        calls.append((blue, red))
+        return SimpleNamespace(
+            blue_returns=[-1.0],
+            red_returns=[1.0],
+            episode_seeds=[1000],
+            policies={},
+            topology_paths=[],
+            topology_sampling="generative",
+            episode_topology_paths=[None],
+        )
+
+    output = tmp_path / "priors.jsonl"
+    run_play_priors(
+        model,
+        recipe,
+        output=output,
+        evaluate_fn=evaluate,
+        attach_metrics_fn=lambda _run_id, _metrics, *, step=None: logged_steps.append(step),
+    )
+
+    rows = [json.loads(line) for line in output.read_text().splitlines()]
+    assert len(calls) == 12
+    all_steps = periodic_steps + [final_step]
+    assert [(row["current_step"], row["prior_step"]) for row in rows] == [
+        (current, prior) for prior, current in zip(all_steps[:-1], all_steps[1:], strict=True) for _ in range(2)
+    ]
+    previous = tmp_path / f"checkpoint_{periodic_steps[-1]}.safetensors"
+    assert calls[-2:] == [(model, previous), (previous, model)]
+    assert logged_steps == all_steps[1:]
 
 
 @pytest.mark.parametrize(
@@ -261,9 +325,12 @@ def test_cotraining_recipes_disable_redundant_priors_but_retain_history(recipe_n
     cross_play = CrossPlaySettings.from_recipe(recipe)
     assert not priors.enabled
     assert cross_play.enabled
-    # The disabled suite would repeat exactly the matrix's adjacent cells.
-    for field in ("seeds", "episodes_per_seed", "deterministic", "max_checkpoints"):
+    # Both suites use the same evaluation cases, but their history caps are
+    # independent: priors may subsample more aggressively than the matrix.
+    for field in ("seeds", "episodes_per_seed", "deterministic"):
         assert getattr(priors, field) == getattr(cross_play, field)
+    assert priors.max_checkpoints >= 2
+    assert cross_play.max_checkpoints >= 2
 
 
 def test_play_priors_logs_comparison_qualified_cia_and_writes_audit_fields(tmp_path, monkeypatch):
