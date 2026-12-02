@@ -5,6 +5,7 @@ from flax import struct
 from jaxborg.actions.encoding import BLUE_RESTORE_END, BLUE_RESTORE_START
 from jaxborg.evaluation.cia.jax_resilience import score_resilience_state
 from jaxborg.reward_config import RewardConfig
+from jaxborg.scenarios.cc4.topology_roles import ROLE_AUTH, ROLE_DB, ROLE_WEB
 from jaxborg.state import SimulatorConst, SimulatorState
 
 LWF = 0
@@ -38,6 +39,7 @@ def compute_reward_breakdown(
     blue_actions: chex.Array = None,
     *,
     reward_config: RewardConfig = RewardConfig(),
+    cia_host_penalty_cap: float | None = None,
 ) -> RewardBreakdown:
     """Compute blue team shared reward for this step.
 
@@ -48,6 +50,7 @@ def compute_reward_breakdown(
         green_lwf_hosts: (GLOBAL_MAX_HOSTS,) bool - source hosts where GreenLocalWork failed
         green_asf_hosts: (GLOBAL_MAX_HOSTS,) bool - source hosts where GreenAccessService failed
         blue_actions: (NUM_BLUE_AGENTS,) int32 - caller-submitted blue actions this step
+        cia_host_penalty_cap: optional maximum event penalty magnitude for AUTH/DB/WEB hosts
 
     Returns:
         RewardBreakdown with total reward and per-term counts.
@@ -58,6 +61,15 @@ def compute_reward_breakdown(
     ria_weights = const.phase_rewards[phase, subnets, RIA]
     lwf_weights = const.phase_rewards[phase, subnets, LWF]
     asf_weights = const.phase_rewards[phase, subnets, ASF]
+
+    if cia_host_penalty_cap is not None:
+        roles = state.host_resilience_role
+        cia_hosts = (roles == ROLE_AUTH) | (roles == ROLE_DB) | (roles == ROLE_WEB)
+        # Apply after mission-bank scaling so CIA hosts stay low in every
+        # phase. Preserve zero penalties and all untagged hosts' weights.
+        ria_weights = jnp.where(cia_hosts, jnp.maximum(ria_weights, -cia_host_penalty_cap), ria_weights)
+        lwf_weights = jnp.where(cia_hosts, jnp.maximum(lwf_weights, -cia_host_penalty_cap), lwf_weights)
+        asf_weights = jnp.where(cia_hosts, jnp.maximum(asf_weights, -cia_host_penalty_cap), asf_weights)
 
     active = const.host_active.astype(jnp.float32)
 

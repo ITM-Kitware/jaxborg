@@ -15,6 +15,7 @@ from CybORG.Simulator.Scenarios.EnterpriseScenarioGenerator import EnterpriseSce
 
 from jaxborg.evaluation.cyborg_red_dispatch import cyborg_red_class
 from jaxborg.scenarios.cc4.cyborg_resilience_agents import inject_role_map
+from jaxborg.scenarios.cc4.cyborg_rewards import configure_cia_host_rewards
 from jaxborg.scenarios.cc4.game_variant import GameVariant
 from jaxborg.scenarios.cc4.jaxborg_scenario_generator import JaxborgScenarioGenerator
 
@@ -66,4 +67,5 @@ def make_cyborg_env(
 def reset_cyborg_env(env, variant: GameVariant, ep_seed: int) -> CyborgReset:
     obs, info = env.reset()
     role_map = inject_role_map(env, ep_seed=ep_seed) if variant.resilience_roles else None
+    configure_cia_host_rewards(env, role_map or {}, variant.cia_host_penalty_cap if variant.resilience_roles else None)
     return CyborgReset(obs=obs, info=info, role_map=role_map)

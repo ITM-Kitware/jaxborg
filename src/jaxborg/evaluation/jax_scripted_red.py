@@ -450,6 +450,7 @@ def _scripted_variant(base_variant: GameVariant, red: str) -> GameVariant:
         blue_block_policy=base_variant.blue_block_policy,
         cage4_enhanced_obs=base_variant.cage4_enhanced_obs,
         blue_observation_version=base_variant.blue_observation_version,
+        cia_host_penalty_cap=base_variant.cia_host_penalty_cap,
     )
     return replace(
         variant,

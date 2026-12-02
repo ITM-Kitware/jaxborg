@@ -103,14 +103,15 @@ train:
     weights: {C: 1.0, I: 1.0, A: 1.0}
   variant: cc4_stock  # Game rules: cc4_stock, cia_resilience, cia_c, cia_i, or cia_a.
 
-  # The only two rule knobs a recipe may change; everything else is a property
-  # of the named variant, so recipes cannot quietly fork the scenario. Both
-  # default to stock CC4, and both apply to evaluation as well as training --
+  # These rule knobs apply to evaluation as well as training. Defaults
+  # preserve the named variant's original rules --
   # the resolved sidecar carries them to every evaluator, because a Blue
   # trained under a narrower action mask has to be scored under the same one.
   # See docs/cotraining_collapse.md for what each one is for.
   variant_overrides: {}  # Empty (or absent) reproduces stock CC4 exactly.
   # variant_overrides:
+  #   cia_host_penalty_cap: null  # Original weights; 1.0 caps AUTH/DB/WEB penalties at -1.
+  #                              # Applies only to resilience-role scenarios; CIA scores are unchanged.
   #   red_reward: zero_sum  # zero_sum = Red is paid -(total Blue score);
   #                         # damage = Red is paid -(reward_ria + reward_lwf) only,
   #                         # so it is not paid for reward_asf (which only Blue can

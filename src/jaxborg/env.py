@@ -345,6 +345,7 @@ class ScenarioEnv(MultiAgentEnv):
         phase_boundary_bank: Sequence[Sequence[int]] | None = None,
         phase_rewards_bank: Sequence | None = None,
         reward_config: RewardConfig = RewardConfig(),
+        cia_host_penalty_cap: float | None = None,
         red_reward: str = "zero_sum",
         blue_block_policy: str = "cc4",
         cage4_enhanced_obs: bool = False,
@@ -357,6 +358,7 @@ class ScenarioEnv(MultiAgentEnv):
         # Both default to the stock CC4 contract; see GameVariant for what the
         # alternatives change and why they are opt-in.
         self.reward_config = reward_config
+        self.cia_host_penalty_cap = cia_host_penalty_cap
         self.red_reward = red_reward
         self.blue_block_policy = blue_block_policy
         self.cage4_enhanced_obs = cage4_enhanced_obs
@@ -734,6 +736,7 @@ class ScenarioEnv(MultiAgentEnv):
             state.green_asf_this_step,
             blue_actions=blue_action_arr,
             reward_config=self.reward_config,
+            cia_host_penalty_cap=self.cia_host_penalty_cap,
         )
         reward = reward_breakdown.total
 

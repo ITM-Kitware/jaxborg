@@ -289,9 +289,16 @@ def evaluate_scripted_reds(
     nonce = f"{time.time_ns() % 1_000_000_000:09d}"
     rows: list[dict[str, Any]] = []
 
+    from jaxborg.recipe import eval_variant
+
+    base_variant = eval_variant(recipe)
     for red in settings.reds:
         variant = variant_for_red(
-            red, cage4_enhanced_obs=enhanced_obs_enabled(recipe), blue_observation_version=enhanced_obs_version(recipe)
+            red,
+            resilience_roles=base_variant.resilience_roles and base_variant.cia_host_penalty_cap is not None,
+            cage4_enhanced_obs=enhanced_obs_enabled(recipe),
+            blue_observation_version=enhanced_obs_version(recipe),
+            cia_host_penalty_cap=base_variant.cia_host_penalty_cap,
         )
         print(
             f"Blue from {model_path.name} vs {red}: {len(settings.seeds) * settings.episodes_per_seed} episodes",

@@ -441,13 +441,13 @@ def resolve_eval_policies(
     }
 
 
-_VARIANT_OVERRIDE_KEYS = ("red_reward", "blue_block_policy")
+_VARIANT_OVERRIDE_KEYS = ("red_reward", "blue_block_policy", "cia_host_penalty_cap")
 
 
 def _apply_variant_overrides(base: GameVariant, recipe: dict[str, Any]) -> GameVariant:
     """Overlay ``train.variant_overrides`` onto a registered variant.
 
-    Only the co-training rule knobs are overridable; everything else stays a
+    Only the listed rule knobs are overridable; everything else stays a
     property of the named variant so recipes cannot quietly fork the scenario.
     The overrides live under ``train`` and apply to evaluation too — a Blue
     trained under a narrower action mask has to be scored under the same one,
@@ -501,6 +501,7 @@ def eval_variant(recipe: dict[str, Any]) -> GameVariant:
         blue_block_policy=base.blue_block_policy,
         cage4_enhanced_obs=base.cage4_enhanced_obs,
         blue_observation_version=base.blue_observation_version,
+        cia_host_penalty_cap=base.cia_host_penalty_cap,
     )
 
 

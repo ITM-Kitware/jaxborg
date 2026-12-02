@@ -28,6 +28,7 @@ def variant_for_red(
     blue_block_policy: str = "cc4",
     cage4_enhanced_obs: bool = False,
     blue_observation_version: int = 2,
+    cia_host_penalty_cap: float | None = None,
 ) -> GameVariant:
     """Build the variant for one scripted/learned Red selector.
 
@@ -43,6 +44,7 @@ def variant_for_red(
         "blue_block_policy": blue_block_policy,
         "cage4_enhanced_obs": cage4_enhanced_obs,
         "blue_observation_version": blue_observation_version,
+        "cia_host_penalty_cap": cia_host_penalty_cap,
     }
     if name in {"fsm", "finite_state"}:
         return replace(
