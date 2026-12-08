@@ -13,15 +13,16 @@ from jaxborg.evaluation.cross_seed_play import run_cross_seed_play, validate_cro
 from jaxborg.evaluation.env_diversity import discover_models
 from jaxborg.evaluation.play_priors import _parse_seeds
 from jaxborg.opponent_population import OpponentPopulationSettings
-from jaxborg.recipe import load, project_eval, team_recipe
+from jaxborg.recipe import REPO_ROOT, load, project_eval, team_recipe
 
 
 def pool_defaults():
     """Shared defaults for CLI discovery and recorded post-training commands."""
     root = os.environ.get("JAXBORG_NON_PBT_RED_EXP_DIR")
     seeds = os.environ.get("JAXBORG_NON_PBT_RED_SEEDS", "42 100 200")
-    root = str(Path(root).expanduser().resolve()) if root and root.strip() else None
-    return root, ",".join(seeds.replace(",", " ").split())
+    if not root or not root.strip():
+        root = REPO_ROOT / "jaxborg-alignment-full" / "unaligned"
+    return str(Path(root).expanduser().resolve()), ",".join(seeds.replace(",", " ").split())
 
 
 def validate_red_recipe(recipe):
@@ -103,8 +104,10 @@ def main(argv=None):
     parser.add_argument(
         "--red-exp-dir",
         default=root,
-        required=root is None,
-        help="Reference experiment directory; defaults to JAXBORG_NON_PBT_RED_EXP_DIR when set",
+        help=(
+            "Reference experiment directory; defaults to JAXBORG_NON_PBT_RED_EXP_DIR when set, "
+            "otherwise <repo>/jaxborg-alignment-full/unaligned"
+        ),
     )
     parser.add_argument("--red-train-seeds", default=seeds)
     parser.add_argument("--red-tag", default="*", help="Run-directory glob to disambiguate baseline reruns")

@@ -408,8 +408,6 @@ def run_configured_evaluations_after_training(
         from jaxborg.evaluation.non_pbt_red import pool_defaults
 
         replacements["non_pbt_red_exp_dir"], replacements["non_pbt_red_seeds"] = pool_defaults()
-        if replacements["non_pbt_red_exp_dir"] is None:
-            raise ValueError("Set JAXBORG_NON_PBT_RED_EXP_DIR to the non-PBT Red experiment directory")
 
     for index, evaluation in enumerate(evaluations, 1):
         script = evaluation.resolve_script()

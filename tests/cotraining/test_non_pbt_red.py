@@ -123,15 +123,23 @@ def test_cli_dry_run_writes_nothing_and_execution_selects_new_suite(tmp_path, po
 
 
 @pytest.mark.parametrize("root", [None, "", " "])
-def test_cli_requires_explicit_reference_directory(monkeypatch, capsys, root):
+def test_cli_defaults_to_repository_reference_directory(tmp_path, monkeypatch, capsys, root):
+    monkeypatch.chdir(tmp_path)
     if root is None:
         monkeypatch.delenv("JAXBORG_NON_PBT_RED_EXP_DIR", raising=False)
     else:
         monkeypatch.setenv("JAXBORG_NON_PBT_RED_EXP_DIR", root)
-    with pytest.raises(SystemExit) as error:
-        non_pbt_red.main(["--red-recipe", "cotraining_lstm_unaligned", "--check-pool"])
-    assert error.value.code == 2
-    assert "--red-exp-dir" in capsys.readouterr().err
+    calls = []
+
+    def discover(red_recipe, exp_dir, seeds, *, tag):
+        calls.append(exp_dir)
+        return {}
+
+    monkeypatch.setattr(non_pbt_red, "discover_red_pool", discover)
+    non_pbt_red.main(["--red-recipe", "cotraining_lstm_unaligned", "--check-pool"])
+    expected = Path(__file__).resolve().parents[2] / "jaxborg-alignment-full" / "unaligned"
+    assert calls == [str(expected)]
+    assert json.loads(capsys.readouterr().out) == {}
 
 
 @pytest.mark.parametrize("override", [False, True])
@@ -147,7 +155,7 @@ def test_cli_reference_directory_override_and_environment(tmp_path, pool, monkey
 
 
 @pytest.mark.parametrize("configured", [False, True])
-def test_post_training_requires_and_records_reference_directory(tmp_path, monkeypatch, configured):
+def test_post_training_records_default_or_configured_reference_directory(tmp_path, monkeypatch, configured):
     from jaxborg.evaluation.post_training import run_configured_evaluations_after_training
 
     monkeypatch.delenv("JAXBORG_SKIP_POST_TRAINING_EVAL", raising=False)
@@ -165,12 +173,12 @@ def test_post_training_requires_and_records_reference_directory(tmp_path, monkey
         calls.append(command)
         return SimpleNamespace(returncode=0)
 
-    if not configured:
-        with pytest.raises(ValueError, match="Set JAXBORG_NON_PBT_RED_EXP_DIR"):
-            run_configured_evaluations_after_training(model, recipe, run_subprocess=run)
-        assert not calls
-        return
     run_configured_evaluations_after_training(model, recipe, run_subprocess=run)
     assert len(calls) == 1
-    assert calls[0][calls[0].index("--red-exp-dir") + 1] == str(tmp_path / "baselines")
+    expected = (
+        tmp_path / "baselines"
+        if configured
+        else Path(__file__).resolve().parents[2] / "jaxborg-alignment-full" / "unaligned"
+    )
+    assert calls[0][calls[0].index("--red-exp-dir") + 1] == str(expected)
     assert calls[0][calls[0].index("--red-train-seeds") + 1] == "42,100,200"
