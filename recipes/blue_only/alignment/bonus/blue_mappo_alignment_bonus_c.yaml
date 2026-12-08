@@ -1,0 +1,154 @@
+# Blue-only FSM baseline; only Blue is optimized and exported.
+meta:
+  name: blue_mappo_alignment_bonus_c
+  source: cotraining_mappo_alignment_full_c
+  added: '2026-12-02'
+  notes: 'Blue-only comparison: fixed FSM Red, no PBT. Matches the source Blue architecture,
+    hyperparameters, topology banks and 69.984M rollout steps. All 96 environments
+    train against FSM with CIA bonus lambda 3.'
+algorithm: mappo
+cage4_enhanced_obs: true
+mlflow:
+  checkpoint_eval:
+    every_steps: 10032000
+    episodes_per_seed: 1
+    seed: 1000
+    deterministic: false
+core:
+  lr: 0.0003
+  anneal_lr: false
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  ent_coef: 0.01
+  norm_rewards: true
+arch:
+  name: shared
+  hidden_dim: 256
+  hidden_layers: 2
+  activation: tanh
+train:
+  reward:
+    name: shaping
+    lambda: 3.0
+    weights:
+      C: 1.0
+      I: 0.0
+      A: 0.0
+  teams: blue
+  team_overrides:
+    blue:
+      arch:
+        name: mappo
+        hidden_dim: 256
+        hidden_layers: 2
+        activation: tanh
+        critic_input: global_state
+      core:
+        clip_value_loss: true
+    red:
+      arch:
+        name: mappo
+        team: red
+        hidden_dim: 256
+        hidden_layers: 2
+        activation: tanh
+        critic_input: global_state
+      core:
+        clip_value_loss: true
+  update_every:
+    blue: 1
+  episode_length: 500
+  buffer_size: 5120000
+  minibatch_size: 320000
+  sgd_iterations: 64
+  total_timesteps: 70000000
+  variant: cia_resilience
+  topology_generation:
+    generator: jax
+    seed_start: 0
+    count: 1
+    op_zone_servers: 3
+    cache_dir: .bank_cache/topologies/cotraining/alignment/train_ops3
+  scripted_red: fsm
+  alignment_reward_type: bonus
+eval:
+  variant: cia_resilience
+  cia:
+    enabled: true
+    metric: resilience
+    role_assignment: fixed_per_topology
+  topology_generation:
+    generator: jax
+    seed_start: 100
+    count: 10
+    op_zone_servers: 3
+    cache_dir: .bank_cache/topologies/cotraining/eval_ops3
+  topology_sampling: exhaustive
+  checkpoint_scripted_reds:
+    enabled: true
+    reds:
+    - fsm
+    - cia_c
+    - cia_i
+    - cia_a
+    seeds: 1000-1009
+    episodes_per_seed: 1
+    required: true
+    every_steps: 10032000
+    include_final: true
+    deterministic: false
+  after_training:
+  - name: cage4-benchmark
+    script: scripts/eval/eval_scripted_reds.py
+    jax_platforms: cpu
+    args:
+    - --eval-name
+    - cage4-benchmark
+    - --reds
+    - fsm
+    - --seeds
+    - 1000-1099
+    - --episodes-per-seed
+    - 1
+    - --workers
+    - 4
+    required: true
+  - name: scripted-reds
+    script: scripts/eval/eval_scripted_reds_jax.py
+    args:
+    - --recipe
+    - '{recipe}'
+    - --reds
+    - fsm
+    - cia_c
+    - cia_i
+    - cia_a
+    - --seeds
+    - 1000-1009
+    - --episodes-per-seed
+    - 1
+    - --progress
+    required: true
+  - name: hmarl-reds
+    script: scripts/eval/eval_hmarl_reds.py
+    args:
+    - --recipe
+    - '{recipe}'
+    - --reds
+    - aggressive
+    - stealthy
+    - impact
+    - --seeds
+    - 1000-1009
+    - --episodes-per-seed
+    - 1
+    - --progress
+    required: true
+jax:
+  num_envs: 96
+  num_minibatches: 16
+  update_epochs: 4
+  checkpoint_every_updates: 209

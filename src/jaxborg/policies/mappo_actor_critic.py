@@ -32,6 +32,7 @@ class _JaxMAPPOActorCritic(CentralizedCriticPolicy):
     team: str = "blue"
     cage4_enhanced_obs: bool = False
     blue_observation_version: int = 2
+    value_heads: int = 1
 
     @property
     def critic_obs_dim(self):
@@ -44,12 +45,14 @@ class _JaxMAPPOActorCritic(CentralizedCriticPolicy):
 
     def setup(self):
         self.actor_head = _ActorTrunk(self.action_dim, self.hidden_dim, self.hidden_layers, self.activation)
-        self.critic_head = _CriticTrunk(self.hidden_dim, self.hidden_layers, self.activation)
+        self.critic_head = _CriticTrunk(self.hidden_dim, self.hidden_layers, self.activation, self.value_heads)
 
     def __call__(self, obs, avail_actions=None, *, critic_obs=None):
         pi = self.actor_head(obs, avail_actions)
         if critic_obs is None:
-            return pi, jnp.zeros(obs.shape[:-1], dtype=jnp.float32)
+            return pi, jnp.zeros(
+                obs.shape[:-1] + (() if self.value_heads == 1 else (self.value_heads,)), dtype=jnp.float32
+            )
         if critic_obs.shape != obs.shape[:-1] + (self.critic_obs_dim,):
             raise ValueError(f"critic_obs must match actor batch axes with width {self.critic_obs_dim}")
         return pi, self.critic_head(critic_obs)
@@ -65,7 +68,10 @@ def jax_factory(
     team="blue",
     cage4_enhanced_obs=False,
     blue_observation_version=2,
+    value_heads=1,
 ):
+    if value_heads not in (1, 2):
+        raise ValueError("value_heads must be 1 or 2")
     critic_obs_size(critic_input, team=team)  # Validate the input mode and team before compiling.
     return _JaxMAPPOActorCritic(
         action_dim,
@@ -76,6 +82,7 @@ def jax_factory(
         team,
         cage4_enhanced_obs,
         blue_observation_version,
+        value_heads,
     )
 
 

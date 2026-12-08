@@ -97,12 +97,25 @@ def validate_cross_seed_pool(blue_model: str | Path, red_models: Sequence[str | 
     return [red for _, red in sorted(zip(seeds, reds))]
 
 
-def run_cross_seed_play(final_model, red_models, recipe, *, output=None, evaluate_fn=None, attach_metrics_fn=None):
+def run_cross_seed_play(
+    final_model,
+    red_models,
+    recipe,
+    *,
+    output=None,
+    evaluate_fn=None,
+    attach_metrics_fn=None,
+    suite="cross_seed_play",
+    opponent_provenance=None,
+):
     """Replay Blue history against every supplied final Red and log at Blue's steps."""
     from jaxborg.checkpoint import read_sidecar
     from jaxborg.evaluation.cia.reporting import cia_mlflow_metrics
     from jaxborg.recipe import eval_variant, project_eval
 
+    if suite not in ("cross_seed_play", "non_pbt_red"):
+        raise ValueError(f"Unknown fixed-Red evaluation suite: {suite}")
+    artifact_name = suite.replace("_", "-")
     settings = CrossSeedPlaySettings.from_recipe(recipe)
     if not settings.enabled:
         return None
@@ -142,10 +155,11 @@ def run_cross_seed_play(final_model, red_models, recipe, *, output=None, evaluat
     }
     eval_id = f"{time.strftime('%Y%m%d_%H%M%S')}_{time.time_ns() % 1_000_000_000:09d}"
     exp_dir = Path(os.environ.get("JAXBORG_EXP_DIR", final_model.parents[2]))
-    output = Path(output) if output else exp_dir / "eval" / f"{final_model.stem}_cross_seed_{eval_id}.jsonl"
+    file_suite = "cross_seed" if suite == "cross_seed_play" else suite
+    output = Path(output) if output else exp_dir / "eval" / f"{final_model.stem}_{file_suite}_{eval_id}.jsonl"
     output.parent.mkdir(parents=True, exist_ok=True)
     red_runs = {red: read_sidecar(red)["run"] for red in reds}
-    prefix = "eval.cross_seed_play"
+    prefix = f"eval.{suite}"
     commit = _git_commit()
     print(f"Cross-seed play: {len(checkpoints)} Blue checkpoints x {len(reds)} fixed final Reds", flush=True)
     with output.open("w") as stream:
@@ -159,8 +173,9 @@ def run_cross_seed_play(final_model, red_models, recipe, *, output=None, evaluat
                 spread = stdev(result.blue_returns) if len(result.blue_returns) > 1 else 0.0
                 row = {
                     "eval_id": f"{eval_id}_{blue.steps}_{red_seed}",
-                    "eval_name": "cross_seed_play",
-                    "suite": "cross_seed_play",
+                    "eval_name": suite,
+                    "suite": suite,
+                    "opponent_provenance": opponent_provenance,
                     "recipe_name": recipe.get("meta", {}).get("name", ""),
                     "train_run_id": run.get("train_run_id"),
                     "train_seed": run["seed"],
@@ -214,9 +229,9 @@ def run_cross_seed_play(final_model, red_models, recipe, *, output=None, evaluat
                 rows.append(row)
                 if blue.path == final_model:
                     # Preserve single-matchup artifacts used by existing final-score plots.
-                    final_row = {**row, "eval_name": "cross-seed-play"}
+                    final_row = {**row, "eval_name": artifact_name}
                     final_path = output.with_name(
-                        f"{row['recipe_name']}_matchup_cross-seed-play_{eval_id}_red{red_seed}.jsonl"
+                        f"{row['recipe_name']}_matchup_{artifact_name}_{eval_id}_red{red_seed}.jsonl"
                     )
                     final_path.write_text(json.dumps(final_row, indent=2) + "\n")
                 opponent_prefix = f"{prefix}.red_seed_{red_seed}"
@@ -230,7 +245,7 @@ def run_cross_seed_play(final_model, red_models, recipe, *, output=None, evaluat
             metrics[f"{prefix}.blue.mean_reward"] = mean(row["mean_reward"] for row in rows)
             metrics[f"{prefix}.blue.worst_reward"] = min(row["mean_reward"] for row in rows)
             summary = {
-                "eval_name": "cross_seed_play_summary",
+                "eval_name": f"{suite}_summary",
                 "eval_id": f"{eval_id}_{blue.steps}",
                 "recipe_name": recipe.get("meta", {}).get("name", ""),
                 "train_run_id": run.get("train_run_id"),
@@ -246,7 +261,7 @@ def run_cross_seed_play(final_model, red_models, recipe, *, output=None, evaluat
                 # The legacy final metric now averages all held-out Reds instead of being
                 # overwritten by whichever opponent happened to run last.
                 returns = [reward for row in rows for reward in row["per_episode_blue_returns"]]
-                legacy = "eval.after_training.cross-seed-play.jax_matchup"
+                legacy = f"eval.after_training.{artifact_name}.jax_matchup"
                 metrics.update(
                     {
                         f"{legacy}.blue_mean": mean(returns),

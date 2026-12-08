@@ -10,7 +10,7 @@ Use:
     >>> recipe = load("singh")              # by name
     >>> recipe = load("cotraining_mappo")   # unique name in a subfolder
     >>> recipe = load("cotraining/cotraining_mappo")  # qualified name
-    >>> recipe = load("/abs/path/to.yaml")    # or absolute path
+    >>> recipe = load(recipe_path)          # or a YAML path
     >>> jax_cfg = project_jax(recipe)         # flat dict for ippo_jax.py
     >>> cr_cfg = project_cleanrl(recipe)      # flat dict for ippo_cyborg.py
 
@@ -32,6 +32,7 @@ from typing import Any
 import yaml
 
 from jaxborg.adaptive_updates import AdaptiveUpdateSettings
+from jaxborg.alignment_config import alignment_settings
 from jaxborg.blue_observation_contract import enhanced_obs_enabled, enhanced_obs_version
 from jaxborg.opponent_population import OpponentPopulationSettings
 from jaxborg.reward_config import RewardConfig
@@ -97,6 +98,7 @@ def _validate(recipe: dict[str, Any], *, source: str) -> None:
         raise ValueError(f"{source}: core.lr is required")
 
     train = recipe["train"]
+    alignment_settings(recipe)
     reward = RewardConfig.from_recipe(recipe)
     if reward.name == "shaping" and not train_variant(recipe).resilience_roles:
         raise ValueError(f"{source}: train.reward shaping requires a variant with resilience_roles=True")
@@ -118,7 +120,14 @@ def _validate(recipe: dict[str, Any], *, source: str) -> None:
 
     population = OpponentPopulationSettings.from_config(train.get("opponent_population"))
     if population is not None and mode != "both":
-        raise ValueError(f"{source}: train.opponent_population requires train.teams: both")
+        if mode != "blue" or train.get("scripted_red") != "fsm":
+            raise ValueError(
+                f"{source}: train.opponent_population requires train.teams: both or Blue with scripted_red: fsm"
+            )
+        if population.percentages[0] != 0:
+            raise ValueError(f"{source}: Blue-only scripted populations cannot include cotrained Red")
+        if population.preserve_red_batch_size:
+            raise ValueError(f"{source}: Blue-only populations require preserve_red_batch_size: false")
 
     adaptive_updates = AdaptiveUpdateSettings.from_config(train.get("adaptive_updates"))
     if adaptive_updates is not None:
@@ -128,6 +137,12 @@ def _validate(recipe: dict[str, Any], *, source: str) -> None:
             raise ValueError(f"{source}: train.adaptive_updates requires train.update_every.blue: 1")
 
     opponents = train.get("opponents") or {}
+    scripted_red = train.get("scripted_red")
+    if scripted_red is not None:
+        if scripted_red != "fsm" or mode != "blue" or recipe["algorithm"] not in ("ippo", "mappo"):
+            raise ValueError(f"{source}: scripted_red: fsm requires Blue-only JAX IPPO or MAPPO")
+        if opponents or train.get("adaptive_updates") is not None:
+            raise ValueError(f"{source}: scripted_red cannot combine learned opponents or adaptive updates")
     if not isinstance(opponents, dict):
         raise ValueError(f"{source}: train.opponents must be a mapping")
     unknown_opponents = set(opponents) - set(TEAMS)
@@ -334,6 +349,8 @@ def team_recipe(recipe: dict[str, Any], team: str) -> dict[str, Any]:
     if projected["arch"]["name"] in ("mappo", "recurrent_mappo"):
         projected["arch"]["cage4_enhanced_obs"] = enhanced_obs_enabled(projected)
         projected["arch"]["blue_observation_version"] = enhanced_obs_version(projected)
+    if team == "blue" and projected.get("train", {}).get("alignment_reward_type", "bonus") == "constraint":
+        projected["arch"]["value_heads"] = 2
     return projected
 
 
@@ -603,6 +620,7 @@ def project_jax(recipe: dict[str, Any], *, team: str | None = None) -> dict[str,
     """
     if recipe.get("kind") == "pretrained_eval":
         raise ValueError("This is an evaluation-only pretrained recipe; use scripts/eval/eval_hmarl.py")
+    constraint = alignment_settings(recipe, require_ready=True)
     validate_topology_split(recipe, repo_root=REPO_ROOT)
     teams = training_teams(recipe)
     selected_team = team or (teams[0] if len(teams) == 1 else "blue")
@@ -637,6 +655,9 @@ def project_jax(recipe: dict[str, Any], *, team: str | None = None) -> dict[str,
         "UPDATE_EPOCHS": int(jax_.get("update_epochs", 4)),
         "UPDATE_EVERY": int(train.get("update_every", {}).get(selected_team, 1)),
         "ADAPTIVE_UPDATES": copy.deepcopy(train.get("adaptive_updates")),
+        "ALIGNMENT_REWARD_TYPE": train.get("alignment_reward_type", "bonus"),
+        "ALIGNMENT_CONSTRAINT": constraint.as_dict() if constraint else None,
+        "SCRIPTED_RED": train.get("scripted_red"),
         "OPPONENT_POPULATION": copy.deepcopy(train.get("opponent_population")),
         "TOTAL_TIMESTEPS": int(train["total_timesteps"]),
         "CHECKPOINT_EVERY_UPDATES": int(jax_.get("checkpoint_every_updates", 50)),
@@ -660,6 +681,10 @@ def project_jax(recipe: dict[str, Any], *, team: str | None = None) -> dict[str,
 
 def project_cleanrl(recipe: dict[str, Any], *, team: str | None = None) -> dict[str, Any]:
     """Flatten a team view into the dict that ippo_cyborg.py consumes."""
+    if recipe.get("train", {}).get("scripted_red") is not None:
+        raise ValueError("train.scripted_red is supported only by the JAX joint trainer")
+    if alignment_settings(recipe) is not None:
+        raise ValueError("constraint alignment is supported only by the JAX joint trainer")
     if RewardConfig.from_recipe(recipe).name == "shaping":
         raise ValueError("CIA shaping training is supported by the JAX backend; use backend jax")
     if recipe.get("kind") == "pretrained_eval":

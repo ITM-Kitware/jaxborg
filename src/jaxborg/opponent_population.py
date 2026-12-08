@@ -1,4 +1,4 @@
-"""Validated episode-level opponent populations for JAX cotraining."""
+"""Validated episode-level opponents for JAX cotraining and Blue-only training."""
 
 from __future__ import annotations
 
@@ -8,13 +8,21 @@ from dataclasses import dataclass
 import jax
 import jax.numpy as jnp
 
-OPPONENT_NAMES = ("cotrained", "fsm", "cia_c", "cia_i", "cia_a")
+OPPONENT_NAMES = ("cotrained", "fsm", "cia_c", "cia_i", "cia_a", "aggressive", "stealthy", "impact")
 
 
 @dataclass(frozen=True)
 class OpponentPopulationSettings:
     percentages: tuple[float, ...]
     preserve_red_batch_size: bool = False
+
+    def __post_init__(self):
+        # Preserve the positional IDs and direct constructors used by the
+        # original learned/FSM/CIA populations when adding HMARL opponents.
+        if len(self.percentages) == 5:
+            object.__setattr__(self, "percentages", self.percentages + (0.0, 0.0, 0.0))
+        elif len(self.percentages) != len(OPPONENT_NAMES):
+            raise ValueError("Population percentages must match OPPONENT_NAMES")
 
     @property
     def mixed(self) -> bool:

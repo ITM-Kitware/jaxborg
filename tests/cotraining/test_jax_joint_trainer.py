@@ -349,7 +349,9 @@ def test_adaptive_red_updates_freeze_optimizer_and_use_current_raw_return(tiny_j
             assert float(metrics["blue"]["raw_rollout_return"]) == -800.0
 
 
-@pytest.mark.parametrize("mode", ["annealed", "lstm", "adaptive_population", "frozen_red", "mappo", "recurrent_mappo"])
+@pytest.mark.parametrize(
+    "mode", ["annealed", "lstm", "adaptive_population", "frozen_red", "mappo", "recurrent_mappo", "blue_fsm"]
+)
 def test_training_resume_matches_uninterrupted_run(tiny_joint, monkeypatch, tmp_path, mode):
     from jaxborg.training_resume import LATEST_CHECKPOINT, select_training_resume
     from scripts.train.algorithms import ippo_jax as trainer
@@ -392,7 +394,7 @@ def test_training_resume_matches_uninterrupted_run(tiny_joint, monkeypatch, tmp_
         "algorithm": "ippo",
         "core": {"lr": 1e-2, "anneal_lr": mode == "annealed"},
         "train": {
-            "teams": "blue" if mode == "frozen_red" else "both",
+            "teams": "blue" if mode in ("frozen_red", "blue_fsm") else "both",
             "total_timesteps": configs["blue"]["TOTAL_TIMESTEPS"],
         },
         "arch": arch,
@@ -400,7 +402,15 @@ def test_training_resume_matches_uninterrupted_run(tiny_joint, monkeypatch, tmp_
     if mode in ("mappo", "recurrent_mappo"):
         recipe["algorithm"] = "mappo"
         recipe["train"]["team_overrides"] = {"red": {"arch": {"team": "red"}}}
-    trainable = ("blue",) if mode == "frozen_red" else ("blue", "red")
+    trainable = ("blue",) if mode in ("frozen_red", "blue_fsm") else ("blue", "red")
+    if mode == "blue_fsm":
+        recipe["train"]["scripted_red"] = "fsm"
+        for config in configs.values():
+            config["SCRIPTED_RED"] = "fsm"
+        monkeypatch.setattr(
+            "jaxborg.blue_only_env.BlueOnlyCC4Env",
+            lambda *a, **kw: _TinyJointEnv(blue_obs_dim=4, red_obs_dim=6, blue_actions=3, red_actions=5),
+        )
     monkeypatch.setattr(trainer, "recipe_blue_obs_size", lambda _: 4)
     monkeypatch.setattr(trainer, "BLUE_ALLOW_TRAFFIC_END", 3)
     monkeypatch.setattr(trainer, "RED_OBS_SIZE", 6)
@@ -447,6 +457,7 @@ def test_training_resume_matches_uninterrupted_run(tiny_joint, monkeypatch, tmp_
                 raise RuntimeError("interrupted")
             return update(*args, **kwargs)
 
+        record_update.initial_alignment_state = update.initial_alignment_state
         return env, obs, env_state, init, record_update
 
     monkeypatch.setattr(trainer, "make_joint_train", make_train)
@@ -477,6 +488,12 @@ def test_training_resume_matches_uninterrupted_run(tiny_joint, monkeypatch, tmp_
     trainer._run_joint_training(SimpleNamespace(seed=42), recipe, "tiny_resume", interrupted)
     assert seen_updates == []
     assert final.is_file()
+    if mode == "blue_fsm":
+        from jaxborg.checkpoint import load_jax_policy
+
+        assert load_jax_policy(final, team="blue").trainable
+        with pytest.raises(ValueError, match="red"):
+            load_jax_policy(final, team="red")
 
 
 def test_adaptive_update_requires_explicit_schedule_state(tiny_joint):
@@ -1345,6 +1362,7 @@ def _population_update(
     architecture="feedforward",
     adaptive=False,
     normalize=True,
+    trainable_teams=("blue", "red"),
 ):
     networks, configs = tiny_joint
     settings = _population_test_config(preserve=preserve, learned=learned)
@@ -1352,6 +1370,8 @@ def _population_update(
         cfg.update(
             NUM_ENVS=4, NUM_MINIBATCHES=4, TOTAL_TIMESTEPS=8, NORM_REWARDS=normalize, OPPONENT_POPULATION=settings
         )
+        if trainable_teams == ("blue",):
+            cfg["SCRIPTED_RED"] = "fsm"
         if adaptive:
             cfg["ADAPTIVE_UPDATES"] = {
                 "phase_switch_blue_updates": 0,
@@ -1361,6 +1381,12 @@ def _population_update(
             }
     if architecture == "lstm":
         networks = _recurrent_networks(3, 5, cell="lstm")
+    elif architecture == "mappo":
+        networks = {
+            team: policy_from_arch({"name": "mappo", "team": team, "hidden_dim": 8, "hidden_layers": 1}, action_dim=dim)
+            for team, dim in (("blue", 3), ("red", 5))
+        }
+        monkeypatch.setattr(_TinyPopulationEnv, "get_critic_obs", _TinyMAPPOJointEnv.get_critic_obs, raising=False)
     monkeypatch.setattr(
         joint,
         "PopulationCC4Env",
@@ -1368,7 +1394,7 @@ def _population_update(
             settings, scripted_return=scripted_return, learned_return=learned_return
         ),
     )
-    _, obs, env_state, initialize, update = joint.make_joint_train(configs, networks, trainable_teams=("blue", "red"))
+    _, obs, env_state, initialize, update = joint.make_joint_train(configs, networks, trainable_teams=trainable_teams)
     states = initialize(jax.random.PRNGKey(5))
     norm = {team: joint.initial_reward_norm_state(4) for team in joint.TEAMS}
     schedule = (
@@ -1379,6 +1405,21 @@ def _population_update(
     result = update(states, env_state, obs, jax.random.PRNGKey(6), norm, update_idx=0, adaptive_state=schedule)
     jax.block_until_ready(result)
     return states, result
+
+
+@pytest.mark.parametrize("architecture", ["feedforward", "lstm", "mappo"])
+def test_blue_only_population_updates_blue_and_freezes_red(tiny_joint, monkeypatch, architecture):
+    before, result = _population_update(
+        tiny_joint, monkeypatch, architecture=architecture, trainable_teams=("blue",), learned=0
+    )
+    states, _, _, _, _, metrics = result
+    assert _tree_changed(before["blue"].params, states["blue"].params)
+    _assert_tree_exact(before["red"], states["red"])
+    assert int(states["blue"].ppo_updates) == 1
+    assert int(states["red"].ppo_updates) == 0
+    assert metrics["population"]["fsm.observed_percentage"] == 100
+    assert metrics["population"]["cotrained.episodes"] == 0
+    assert metrics["blue"]["raw_rollout_return"] == 20
 
 
 @pytest.mark.parametrize("red_mode", ["zero_sum", "damage"])
@@ -1579,3 +1620,14 @@ def test_population_empty_batch_freezes_red_with_existing_adam_moments(tiny_join
         np.testing.assert_array_equal(getattr(norms["red"], field), getattr(result[4]["red"], field))
     assert result[5]["red"]["updated"] == 0
     assert result[5]["red"]["reward_window_mean"] == 20
+
+
+def test_explicit_bonus_alignment_matches_omitted_setting(tiny_joint):
+    _, expected, expected_metrics = _one_joint_update(tiny_joint, ("blue", "red"))
+    _, configs = tiny_joint
+    for config in configs.values():
+        config["ALIGNMENT_REWARD_TYPE"] = "bonus"
+        config["ALIGNMENT_CONSTRAINT"] = None
+    _, actual, actual_metrics = _one_joint_update(tiny_joint, ("blue", "red"))
+    _assert_tree_exact(to_state_dict(actual), to_state_dict(expected))
+    _assert_tree_exact(actual_metrics, expected_metrics)

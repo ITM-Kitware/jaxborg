@@ -144,6 +144,7 @@ class _JaxRecurrentActorCritic(RecurrentPolicy):
     activation: str = "tanh"
     cell: str = "gru"
     trunk: str = "shared"
+    value_heads: int = 1
 
     @nn.nowrap
     def initialize_carry(self, batch_size: int):
@@ -210,12 +211,16 @@ class _JaxRecurrentActorCritic(RecurrentPolicy):
         )(critic_embedding)
         critic = act_fn(critic)
         critic = nn.Dense(
-            1,
+            self.value_heads,
             kernel_init=orthogonal(1.0),
             bias_init=constant(0.0),
             name="critic_head",
         )(critic)
-        return new_carry, JaxCategorical(logits=logits), jnp.squeeze(critic, axis=-1)
+        return (
+            new_carry,
+            JaxCategorical(logits=logits),
+            (jnp.squeeze(critic, axis=-1) if self.value_heads == 1 else critic),
+        )
 
 
 def jax_factory(
@@ -226,8 +231,11 @@ def jax_factory(
     *,
     cell: str = "gru",
     trunk: str = "shared",
+    value_heads: int = 1,
     **unknown,
 ):
+    if value_heads not in (1, 2):
+        raise ValueError("value_heads must be 1 or 2")
     if unknown:
         raise ValueError(f"unknown recurrent arch options: {sorted(unknown)}")
     if cell not in CELLS:
@@ -243,6 +251,7 @@ def jax_factory(
         activation=activation,
         cell=cell,
         trunk=trunk,
+        value_heads=value_heads,
     )
 
 

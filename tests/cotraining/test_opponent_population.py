@@ -125,4 +125,18 @@ def test_population_recipe_splits_preserve_training_settings(base, split, learne
 def test_every_scripted_type_is_supported_without_altering_percentages():
     config = deepcopy(population_config())
     config["blue"] = [{"opponent": name, "percentage": 25} for name in ("fsm", "cia_c", "cia_i", "cia_a")]
-    assert OpponentPopulationSettings.from_config(config).percentages == (0, 25, 25, 25, 25)
+    assert OpponentPopulationSettings.from_config(config).percentages == (0, 25, 25, 25, 25, 0, 0, 0)
+
+
+def test_hmarl_and_cia_scripted_mix_has_no_learned_red_and_equal_alternatives():
+    settings = OpponentPopulationSettings.from_config(
+        load("blue_lstm_unaligned_pbt_5050")["train"]["opponent_population"]
+    )
+    assert settings.percentages[0] == 0
+    assert settings.percentages[1] == 50
+    assert settings.percentages[2:] == pytest.approx((50 / 6,) * 6)
+    samples = np.asarray(jax.jit(jax.vmap(settings.sample))(jax.random.split(jax.random.PRNGKey(9), 12000)))
+    assert set(samples) == set(range(1, 8))
+    assert np.mean(samples == 1) == pytest.approx(0.5, abs=0.02)
+    for opponent_id in range(2, 8):
+        assert np.mean(samples == opponent_id) == pytest.approx(1 / 12, abs=0.015)

@@ -141,11 +141,13 @@ def test_duplicate_red_seeds_are_rejected(tmp_path):
 
 
 @pytest.mark.parametrize("maximum,expected_steps", [(1, [400]), (5, [40, 120, 200, 320, 400])])
+@pytest.mark.parametrize("suite", ["cross_seed_play", "non_pbt_red"])
 def test_blue_history_uses_all_fixed_held_out_reds_and_logs_at_checkpoint_steps(
     tmp_path,
     monkeypatch,
     maximum,
     expected_steps,
+    suite,
 ):
     from jaxborg.checkpoint import read_sidecar
 
@@ -201,31 +203,35 @@ def test_blue_history_uses_all_fixed_held_out_reds_and_logs_at_checkpoint_steps(
         output=tmp_path / "curve.jsonl",
         evaluate_fn=evaluate,
         attach_metrics_fn=lambda run_id, metrics, step: attached.append((run_id, metrics, step)),
+        suite=suite,
+        opponent_provenance={"recipe": "control"},
     )
     assert [(step, seed) for step, seed, _ in seen] == [(step, seed) for step in expected_steps for seed in (100, 200)]
     assert all(blue == final for step, _, blue in seen if step == 400)
     rows = [json.loads(line) for line in output.read_text().splitlines()]
-    summaries = [row for row in rows if row["eval_name"] == "cross_seed_play_summary"]
+    summaries = [row for row in rows if row["eval_name"] == f"{suite}_summary"]
     assert [row["blue_step"] for row in summaries] == expected_steps
     assert [row["mean_reward"] for row in summaries] == [step - 150 for step in expected_steps]
     assert [row["worst_reward"] for row in summaries] == [step - 200 for step in expected_steps]
     assert all(row["red_step"] == 400 for row in rows if "red_step" in row)
-    final_rows = [json.loads(path.read_text()) for path in tmp_path.glob("*matchup_cross-seed-play*.jsonl")]
+    artifact_name = suite.replace("_", "-")
+    final_rows = [json.loads(path.read_text()) for path in tmp_path.glob(f"*matchup_{artifact_name}*.jsonl")]
     assert len(final_rows) == 2
     assert {row["red_train_seed"] for row in final_rows} == {100, 200}
-    assert all(row["eval_name"] == "cross-seed-play" and row["blue_step"] == 400 for row in final_rows)
-    assert attached[-1][1]["eval.after_training.cross-seed-play.jax_matchup.blue_mean"] == 250
+    assert all(row["eval_name"] == artifact_name and row["blue_step"] == 400 for row in final_rows)
+    assert all(row["opponent_provenance"] == {"recipe": "control"} for row in final_rows)
+    assert attached[-1][1][f"eval.after_training.{artifact_name}.jax_matchup.blue_mean"] == 250
     assert [step for _, _, step in attached] == expected_steps
     for run_id, metrics, _ in attached:
         assert run_id == "run-42"
         for seed in (100, 200):
-            assert f"eval.cross_seed_play.red_seed_{seed}.blue_mean" in metrics
-            assert f"eval.cross_seed_play.red_seed_{seed}.cia.c.mean" in metrics
+            assert f"eval.{suite}.red_seed_{seed}.blue_mean" in metrics
+            assert f"eval.{suite}.red_seed_{seed}.cia.c.mean" in metrics
 
 
 def test_all_pbt_recipes_use_five_cross_seed_and_cross_play_checkpoints():
     paths = sorted((Path(__file__).resolve().parents[2] / "recipes/cotraining/pbt").glob("*.yaml"))
-    assert len(paths) == 6
+    assert len(paths) == 12
     for path in paths:
         recipe = load(str(path))
         settings = CrossSeedPlaySettings.from_recipe(recipe)
@@ -238,7 +244,7 @@ def test_discovery_schedules_all_six_seed_pairs_without_self_play(tmp_path, monk
     from jaxborg.checkpoint import read_sidecar
     from scripts.eval import eval_cross_seed_only as cli
 
-    recipe = load("cotraining_mappo_pbt")
+    recipe = load("cotraining_mappo_pbt_5050")
     models = {}
     for seed in (42, 100, 200):
         path = _model(tmp_path, seed, recipe)
@@ -248,7 +254,7 @@ def test_discovery_schedules_all_six_seed_pairs_without_self_play(tmp_path, monk
     calls = []
     output = tmp_path / "results"
     cli.main(
-        ["--recipe", "cotraining_mappo_pbt", "--exp-dir", str(tmp_path), "--output-dir", str(output)],
+        ["--recipe", "cotraining_mappo_pbt_5050", "--exp-dir", str(tmp_path), "--output-dir", str(output)],
         run_subprocess=lambda command, **kw: calls.append(command) or SimpleNamespace(returncode=0),
     )
     pairs = []
@@ -271,7 +277,16 @@ def test_single_run_cli_preserves_training_provenance_and_applies_eval_override(
     captured = []
     monkeypatch.setattr(cli, "run_cross_seed_play", lambda *args, **kw: captured.append(args))
     cli.main(
-        ["--model", str(model), "--red-model", "red100", "--red-model", "red200", "--recipe", "cotraining_mappo_pbt"]
+        [
+            "--model",
+            str(model),
+            "--red-model",
+            "red100",
+            "--red-model",
+            "red200",
+            "--recipe",
+            "cotraining_mappo_pbt_5050",
+        ]
     )
     _, reds, recipe = captured[0]
     assert reds == ["red100", "red200"]

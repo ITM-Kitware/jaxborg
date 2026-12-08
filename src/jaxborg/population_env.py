@@ -42,7 +42,7 @@ class PopulationCC4Env:
                 replace(
                     variant,
                     red_agent=name,
-                    resilience_roles=variant.resilience_roles or name != "fsm",
+                    resilience_roles=variant.resilience_roles or name.startswith("cia_"),
                     target_weight=10.0,
                 ),
                 **kwargs,

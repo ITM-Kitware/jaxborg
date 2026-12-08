@@ -30,6 +30,42 @@ def _recipe(*, teams: str = "blue", eval_name: str = "cia_c") -> dict:
     }
 
 
+def test_blue_only_checkpoint_eval_uses_native_fsm_and_matching_heldout_bank(monkeypatch):
+    from jaxborg.evaluation import jax_scripted_red, training_checkpoint
+    from jaxborg.recipe import load
+
+    recipe = load("blue_mappo_alignment_bonus_c")
+    monkeypatch.setattr(training_checkpoint, "project_eval", lambda *a, **kw: {"TOPOLOGY_BANK": ["t100", "t101"]})
+    calls = []
+
+    def evaluate(path, **kwargs):
+        calls.append(kwargs)
+        return [
+            {
+                "mean_reward": -3.0,
+                "per_episode": [-2.0, -4.0],
+                "cia_summary": {"c": {"mean": -1.0}},
+                "per_episode_cia": [{"c": -1.0, "i": 0.0, "a": 0.0}] * 2,
+                "episode_role_map_ids": ["r100", "r101"],
+                "topology_role_maps": [],
+            }
+        ]
+
+    monkeypatch.setattr(jax_scripted_red, "evaluate_jax_scripted_reds", evaluate)
+    result = evaluate_training_checkpoint(
+        "blue.safetensors", backend="jax", recipe=recipe, seed=42, episodes_per_seed=1
+    )
+    assert result.mean_rewards == {"blue": -3.0}
+    assert result.episode_role_map_ids == ["r100", "r101"]
+    assert result.reward_scores["mean_reward_shaping"] == -1503.0
+    assert calls[0]["reds"] == ("fsm",)
+    assert calls[0]["topology_paths"] == ["t100", "t101"]
+    assert calls[0]["seeds"] == [1000]
+    assert calls[0]["episodes_per_seed"] == 1
+    assert calls[0]["base_variant"].cage4_enhanced_obs
+    assert calls[0]["base_variant"].blue_observation_version == 2
+
+
 @pytest.mark.parametrize(
     ("backend", "expected_backend"),
     [

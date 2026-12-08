@@ -108,7 +108,7 @@ def cheap_native_envs(monkeypatch):
     import jaxborg.population_env as module
 
     monkeypatch.setattr(module, "make_joint_jax_env", lambda *a, **kw: _Joint())
-    ids = {"fsm": 1, "cia_c": 2, "cia_i": 3, "cia_a": 4}
+    ids = {"fsm": 1, "cia_c": 2, "cia_i": 3, "cia_a": 4, "aggressive": 5, "stealthy": 6, "impact": 7}
     monkeypatch.setattr(module, "make_jax_env", lambda variant, **kw: _Scripted(ids[variant.red_agent]))
     monkeypatch.setattr(module, "assign_resilience_roles_from_const", lambda const, key: jnp.array([1, 2, 3]))
     return module
@@ -116,6 +116,48 @@ def cheap_native_envs(monkeypatch):
 
 def _env(percentages=(75, 25, 0, 0, 0), preserve=False):
     return PopulationCC4Env(GameVariant("population_test"), OpponentPopulationSettings(percentages, preserve))
+
+
+def test_hmarl_and_cia_population_routes_each_script_and_keeps_episode_identity(cheap_native_envs):
+    env = _env((0, 50, 50 / 6, 50 / 6, 50 / 6, 50 / 6, 50 / 6, 50 / 6))
+    _, states = env.reset_batch(jax.random.split(jax.random.PRNGKey(3), 7), jax.random.PRNGKey(4))
+    states = states.replace(opponent_id=jnp.arange(1, 8))
+    actions = {"blue_0": jnp.zeros(7, jnp.int32), "red_0": jnp.zeros(7, jnp.int32)}
+    _, next_states, rewards, _, infos = jax.vmap(env.step_env)(
+        jax.random.split(jax.random.PRNGKey(5), 7), states, actions
+    )
+    np.testing.assert_array_equal(infos["source"], np.arange(1, 8))
+    np.testing.assert_array_equal(next_states.opponent_id, states.opponent_id)
+    np.testing.assert_array_equal(rewards["blue_0"], np.arange(1, 8))
+    assert set(env.scripted) == {"fsm", "aggressive", "stealthy", "impact", "cia_c", "cia_i", "cia_a"}
+
+
+@pytest.mark.parametrize("reference_envs", [0, 1])
+@pytest.mark.parametrize("resample_topologies", [False, True])
+def test_blue_only_dispatch_and_reference_slots_survive_autoreset(
+    cheap_native_envs, monkeypatch, reference_envs, resample_topologies
+):
+    from jaxborg.blue_only_env import BlueOnlyCC4Env
+
+    monkeypatch.setattr(_Joint, "_translate_actions", lambda self, key, state, actions: actions)
+    env = BlueOnlyCC4Env(GameVariant("blue_only", resilience_roles=True), reference_envs=reference_envs)
+    keys = jax.random.split(jax.random.PRNGKey(1), 4)
+    _, state = env.reset_batch(keys, jax.random.PRNGKey(2))
+    expected = np.array([1] * (4 - reference_envs) + [0] * reference_envs)
+    np.testing.assert_array_equal(state.opponent_id, expected)
+    for tick in range(4):
+        key = jax.random.PRNGKey(tick + 3) if resample_topologies else None
+        outputs = []
+        for action in (3, 7):
+            actions = {"blue_0": jnp.zeros(4, jnp.int32), "red_0": jnp.full(4, action, jnp.int32)}
+            outputs.append(env.step_batch(keys, state, actions, key))
+        # Submitted policy actions cannot affect FSM, but must reach references.
+        for action, output in zip((3, 7), outputs, strict=True):
+            np.testing.assert_array_equal(output[4]["source"], np.where(expected == 1, 1, action))
+            np.testing.assert_array_equal(output[1].opponent_id, expected)
+            np.testing.assert_array_equal(output[1].supplemental, expected == 0)
+            np.testing.assert_array_equal(output[3]["__all__"], tick % 2 == 1)
+        state = outputs[0][1]
 
 
 def test_population_adapter_dispatches_all_native_opponents_and_keeps_fsm_state(cheap_native_envs):

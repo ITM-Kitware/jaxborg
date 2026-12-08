@@ -28,7 +28,6 @@ if "JAX_COMPILATION_CACHE_DIR" not in os.environ:
 os.environ.setdefault("JAX_PERSISTENT_CACHE_MIN_COMPILE_TIME_SECS", "0")
 
 import argparse
-import copy
 import json
 import sys
 import time
@@ -541,7 +540,7 @@ def _export_checkpoint(save_dir, tag, recipe, seed, env_steps, is_final, train_r
 
 
 def _run_joint_training(args, recipe: dict, tag: str, save_dir: Path) -> None:
-    """Train or freeze independent Blue/Red policies in a joint JAX rollout."""
+    """Run shared JAX rollouts with learned policies or Blue versus scripted Red."""
     trainable_teams = training_teams(recipe)
     configs = {team: project_jax(recipe, team=team) for team in ("blue", "red")}
     for config in configs.values():
@@ -550,6 +549,9 @@ def _run_joint_training(args, recipe: dict, tag: str, save_dir: Path) -> None:
         if topology_bank:
             validate_training_topology_coverage(len(topology_bank), int(config["NUM_ENVS"]))
 
+    from jaxborg.alignment_reference import prepare_alignment_reference
+
+    prepare_alignment_reference(recipe, configs)
     num_steps = int(configs["blue"]["NUM_STEPS"])
     num_envs = int(configs["blue"]["NUM_ENVS"])
     num_updates = int(configs["blue"]["TOTAL_TIMESTEPS"]) // (num_steps * num_envs)
@@ -583,6 +585,11 @@ def _run_joint_training(args, recipe: dict, tag: str, save_dir: Path) -> None:
         elif team in trainable_teams:
             arch = dict(team_recipe(recipe, team)["arch"])
             source = {"kind": "fresh", "seed": int(args.seed)}
+        elif team == "red" and configs["blue"].get("SCRIPTED_RED"):
+            # Inert runtime placeholder: FSM chooses actions, and no Red
+            # updater or exported Red policy exists for these runs.
+            arch = dict(team_recipe(recipe, team)["arch"])
+            source = {"kind": "scripted", "opponent": configs["blue"]["SCRIPTED_RED"]}
         else:
             if team not in opponent_paths:
                 raise ValueError(f"joint training requires a learned {team} opponent model")
@@ -605,13 +612,19 @@ def _run_joint_training(args, recipe: dict, tag: str, save_dir: Path) -> None:
         networks[team] = _network_from_arch(arch, action_dim)
 
     print("=" * 60, flush=True)
-    print(f"{recipe['algorithm'].upper()}-JAX joint [{recipe['meta']['name']}] seed={args.seed}", flush=True)
+    label = "Blue-only vs FSM" if configs["blue"].get("SCRIPTED_RED") else "joint"
+    if configs["blue"].get("SCRIPTED_RED") and configs["blue"].get("OPPONENT_POPULATION"):
+        label = "Blue-only vs scripted population"
+    print(f"{recipe['algorithm'].upper()}-JAX {label} [{recipe['meta']['name']}] seed={args.seed}", flush=True)
     print(
         f"  trainable={','.join(trainable_teams)} num_envs={configs['blue']['NUM_ENVS']} "
         f"num_steps={configs['blue']['NUM_STEPS']} total_timesteps={configs['blue']['TOTAL_TIMESTEPS']:,}",
         flush=True,
     )
     for team in ("blue", "red"):
+        if team == "red" and configs["blue"].get("SCRIPTED_RED"):
+            print("  red: scripted FSM; no trainable Red policy", flush=True)
+            continue
         print(
             f"  {team}: arch={arches[team]['name']} hidden_dim={arches[team].get('hidden_dim', 256)} "
             f"critic={getattr(networks[team], 'critic_input', 'local')} "
@@ -636,10 +649,17 @@ def _run_joint_training(args, recipe: dict, tag: str, save_dir: Path) -> None:
     reward_norm_states = {team: initial_reward_norm_state(configs[team]["NUM_ENVS"]) for team in ("blue", "red")}
     adaptive_settings = AdaptiveUpdateSettings.from_config(configs["blue"].get("ADAPTIVE_UPDATES"))
     adaptive_state = initial_adaptive_update_state(adaptive_settings) if adaptive_settings is not None else None
+    alignment_state = collect_and_update.initial_alignment_state()
+
+    def runtime_state():
+        state = (train_states, env_state, obs, rng, reward_norm_states, adaptive_state)
+        return (*state, alignment_state) if alignment_state is not None else state
+
     if resume is not None:
-        train_states, env_state, obs, rng, reward_norm_states, adaptive_state = resume.restore(
-            (train_states, env_state, obs, rng, reward_norm_states, adaptive_state)
-        )
+        restored = resume.restore(runtime_state())
+        train_states, env_state, obs, rng, reward_norm_states, adaptive_state = restored[:6]
+        if alignment_state is not None:
+            alignment_state = restored[6]
         print(f"Restored full training state from {resume.path} at update {start_update}/{num_updates}", flush=True)
     if adaptive_settings is not None:
         print(f"  adaptive Red updates: {adaptive_settings}", flush=True)
@@ -665,6 +685,7 @@ def _run_joint_training(args, recipe: dict, tag: str, save_dir: Path) -> None:
                 source=sources[team],
             )
             for team in ("blue", "red")
+            if team == "blue" or not configs["blue"].get("SCRIPTED_RED")
         }
         paths = _export_checkpoint(save_dir, tag, recipe, args.seed, env_steps, is_final, train_run_id, policies)
         if not save_state:
@@ -675,7 +696,7 @@ def _run_joint_training(args, recipe: dict, tag: str, save_dir: Path) -> None:
             seed=args.seed,
             completed_updates=env_steps // (num_steps * num_envs),
             rollout_steps=num_steps * num_envs,
-            state=(train_states, env_state, obs, rng, reward_norm_states, adaptive_state),
+            state=runtime_state(),
             policies={
                 team: {"arch": arches[team], "obs_dim": dims[team][0], "action_dim": dims[team][1]} for team in dims
             },
@@ -706,10 +727,13 @@ def _run_joint_training(args, recipe: dict, tag: str, save_dir: Path) -> None:
                 reward_norm_states,
                 update_idx=update_idx,
                 adaptive_state=adaptive_state,
+                alignment_state=alignment_state,
             )
             train_states, env_state, obs, rng, reward_norm_states, metrics = result[:6]
             if adaptive_settings is not None:
                 adaptive_state = result[6]
+            if alignment_state is not None:
+                alignment_state = result[6]
             metrics = jax.device_get(metrics)
             final_metrics = metrics
             if update_idx == start_update:
@@ -783,6 +807,8 @@ def _run_joint_training(args, recipe: dict, tag: str, save_dir: Path) -> None:
                 )
                 row[f"team.{team}.lr"] = float(configs[team]["LR"])
                 row[f"team.{team}.trainable"] = team in trainable_teams
+            if "constraint" in metrics:
+                row.update({f"constraint.{key}": float(value) for key, value in metrics["constraint"].items()})
             if "population" in metrics:
                 row.update({f"population.{key}": float(value) for key, value in metrics["population"].items()})
                 for key in ("usable_env_steps", "usable_samples", "optimizer_steps"):
@@ -794,7 +820,12 @@ def _run_joint_training(args, recipe: dict, tag: str, save_dir: Path) -> None:
             row = {
                 key: (
                     None
-                    if key.endswith(("reward_shaping", "reward_cia", "reward_cia_c", "reward_cia_i", "reward_cia_a"))
+                    if (
+                        key.startswith("constraint.")
+                        or key.endswith(
+                            ("reward_shaping", "reward_cia", "reward_cia_c", "reward_cia_i", "reward_cia_a")
+                        )
+                    )
                     and isinstance(value, float)
                     and not np.isfinite(value)
                     else value
@@ -879,6 +910,7 @@ def main(*, expected_algorithm: str | None = None):
     parser.add_argument("--tag", type=str, default=None, help="Run tag (defaults to <recipe>_seed<n>)")
     parser.add_argument("--total-timesteps", type=int, default=None, help="Override recipe.train.total_timesteps")
     parser.add_argument("--num-envs", type=int, default=None, help="Override recipe.jax.num_envs")
+    parser.add_argument("--reference-manifest", help="Override the constraint reference manifest; supports {seed}")
     parser.add_argument(
         "--resume",
         nargs="?",
@@ -887,19 +919,22 @@ def main(*, expected_algorithm: str | None = None):
     )
     args = parser.parse_args()
 
-    recipe = copy.deepcopy(load_recipe(args.recipe))
+    from jaxborg.alignment_config import resolve_reference_seed
+
+    recipe = resolve_reference_seed(load_recipe(args.recipe), args.seed, reference_manifest=args.reference_manifest)
     if expected_algorithm is not None and recipe["algorithm"] != expected_algorithm:
         parser.error(f"this launcher requires algorithm: {expected_algorithm}")
     teams = training_teams(recipe)
     learned_red = "red" in teams or bool(recipe.get("train", {}).get("opponents", {}).get("red"))
+    joint_rollout = learned_red or bool(recipe.get("train", {}).get("scripted_red"))
     blue_module = _network_from_arch(team_recipe(recipe, "blue")["arch"], BLUE_ALLOW_TRAFFIC_END)
     red_module = _network_from_arch(team_recipe(recipe, "red")["arch"], RED_POLICY_ACTION_DIM)
     modules = {"blue": blue_module, "red": red_module}
     for team, module in modules.items():
         if has_centralized_critic(module) and module.team != team:
             parser.error(f"{team} MAPPO policy requires arch.team: {team}")
-    if has_centralized_critic(blue_module) and "blue" in teams and not learned_red:
-        parser.error("MAPPO requires joint training: use train.teams: both or a frozen learned Red opponent")
+    if has_centralized_critic(blue_module) and "blue" in teams and not joint_rollout:
+        parser.error("MAPPO requires teams: both, a frozen learned Red, or train.scripted_red: fsm")
     if recipe["algorithm"] == "mappo" and not any(has_centralized_critic(modules[team]) for team in teams):
         parser.error("algorithm: mappo requires a trainable policy with arch.name: mappo or recurrent_mappo")
     # Apply CLI overrides to the resolved recipe itself so the exported
@@ -923,7 +958,7 @@ def main(*, expected_algorithm: str | None = None):
         Path(cache_dir).mkdir(parents=True, exist_ok=True)
         print(f"XLA compilation cache: {cache_dir}", flush=True)
 
-    if learned_red:
+    if joint_rollout:
         _run_joint_training(args, recipe, tag, save_dir)
         return
 

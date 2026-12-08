@@ -48,6 +48,7 @@ class _CriticTrunk(nn.Module):
     hidden_dim: int = 256
     hidden_layers: int = 2
     activation: str = "tanh"
+    value_heads: int = 1
 
     @nn.compact
     def __call__(self, x):
@@ -60,8 +61,8 @@ class _CriticTrunk(nn.Module):
                 bias_init=constant(0.0),
             )(h)
             h = act_fn(h)
-        v = nn.Dense(1, kernel_init=orthogonal(1.0), bias_init=constant(0.0))(h)
-        return jnp.squeeze(v, axis=-1)
+        v = nn.Dense(self.value_heads, kernel_init=orthogonal(1.0), bias_init=constant(0.0))(h)
+        return jnp.squeeze(v, axis=-1) if self.value_heads == 1 else v
 
 
 class _JaxSeparateActorCritic(nn.Module):

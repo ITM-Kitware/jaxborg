@@ -16,6 +16,8 @@ import optax
 from flax.training.train_state import TrainState
 
 from jaxborg.adaptive_updates import AdaptiveUpdateSettings, adaptive_red_update
+from jaxborg.alignment_config import AlignmentConstraint
+from jaxborg.constrained_alignment import constraint_step, initial_constraint_state, update_multiplier
 from jaxborg.evaluation.jax_env_factory import make_joint_jax_env
 from jaxborg.opponent_population import OPPONENT_NAMES, OpponentPopulationSettings
 from jaxborg.policies import (
@@ -23,6 +25,7 @@ from jaxborg.policies import (
     init_policy_params,
     initial_carry,
     is_recurrent,
+    policy_from_arch,
     policy_sequence,
     policy_step,
 )
@@ -66,6 +69,11 @@ class TeamTransition(NamedTuple):
     critic_obs: jax.Array | None = None
     # Population membership, independent of Red dormancy / action availability.
     sample_mask: jax.Array | None = None
+    # Constraint Blue: critic head 0 = current Red attribute, 1 = reference default.
+    value_head: jax.Array | None = None
+    policy_weight: jax.Array | None = None
+    actor_normalizer: jax.Array | None = None
+    critic_normalizer: jax.Array | None = None
 
 
 class PopulationTrainState(TrainState):
@@ -260,6 +268,33 @@ def _make_team_updater(network, config: Mapping[str, Any]):
     def ppo_objective(pi, value, transitions, gae, targets):
         """Shared loss body. Every reduction is a mask-weighted mean, so it is
         indifferent to whether the batch is flat rows or (time, sequence)."""
+        if transitions.value_head is not None:
+            selected_value = jnp.take_along_axis(value, transitions.value_head[..., None], axis=-1)[..., 0]
+            # Two means, irrespective of the rollout allocation. Never whiten
+            # these advantages independently: lambda is in raw X/G units.
+            results = []
+            for source in (0, 1):
+                mask = transitions.value_head == source
+                source_transitions = transitions._replace(
+                    actor_mask=transitions.actor_mask * mask,
+                    critic_mask=transitions.critic_mask * mask,
+                    value_head=None,
+                    policy_weight=None,
+                )
+                _, metrics = ppo_objective(pi, selected_value, source_transitions, gae, targets)
+                weight = _masked_mean(transitions.policy_weight, mask)
+                actor_scale = jnp.mean(transitions.actor_mask * mask) * _masked_mean(transitions.actor_normalizer, mask)
+                critic_scale = jnp.mean(transitions.critic_mask * mask) * _masked_mean(
+                    transitions.critic_normalizer, mask
+                )
+                results.append((metrics, weight, actor_scale, critic_scale))
+            actor = sum(m["actor_loss"] * weight * scale for m, weight, scale, _ in results)
+            critic = sum(m["critic_loss"] * scale for m, _, _, scale in results)
+            entropy = sum(m["entropy"] * scale for m, _, scale, _ in results) / 2
+            metrics = {key: sum(m[key] * scale for m, _, scale, _ in results) / 2 for key in results[0][0]}
+            total = actor + vf_coef * critic - ent_coef * entropy
+            metrics.update(total_loss=total, actor_loss=actor, critic_loss=critic, entropy=entropy)
+            return total, metrics
         log_prob = pi.log_prob(transitions.action)
         ratio = jnp.exp(log_prob - transitions.log_prob)
         log_ratio = log_prob - transitions.log_prob
@@ -424,8 +459,23 @@ def _make_team_updater(network, config: Mapping[str, Any]):
             raise ValueError("MAPPO updates require stored critic_obs; actor-only inference is for evaluation")
         if recurrent and init_carry is None:
             raise ValueError("a recurrent team updater needs the hidden state the rollout window started from")
-        advantages, targets = compute_gae(traj, last_value, gamma=gamma, gae_lambda=gae_lambda)
-        advantages = _masked_normalize(advantages, traj.actor_mask)
+        lambdas = gae_lambda
+        if traj.value_head is not None:
+            lambdas = jnp.where(traj.value_head[0] == 1, config["REFERENCE_GAE_LAMBDA"], gae_lambda)
+
+            # Normalize using the whole rollout, not the random minibatch.
+            # This remains unbiased even if a minibatch contains only one source.
+            def source_normalizer(mask):
+                counts = jnp.stack([jnp.sum(mask * (traj.value_head == source)) for source in (0, 1)])
+                return mask.size / jnp.maximum(counts[traj.value_head], 1)
+
+            traj = traj._replace(
+                actor_normalizer=source_normalizer(traj.actor_mask),
+                critic_normalizer=source_normalizer(traj.critic_mask),
+            )
+        advantages, targets = compute_gae(traj, last_value, gamma=gamma, gae_lambda=lambdas)
+        if config.get("NORMALIZE_ADVANTAGES", True):
+            advantages = _masked_normalize(advantages, traj.actor_mask)
 
         if recurrent:
             # T x E x A -> T x (E*A): one sequence per (env, agent), time intact.
@@ -504,9 +554,41 @@ def make_joint_train(
     base = team_configs[trainable_teams[0]]
     num_envs = int(base["NUM_ENVS"])
     num_steps = int(base["NUM_STEPS"])
+    raw_constraint = base.get("ALIGNMENT_CONSTRAINT")
+    constraint = AlignmentConstraint(**raw_constraint) if raw_constraint is not None else None
+    scripted_red = base.get("SCRIPTED_RED")
+    if scripted_red is not None and (scripted_red != "fsm" or trainable_teams != ("blue",)):
+        raise ValueError("SCRIPTED_RED=fsm requires only Blue training")
+    references = tuple(base.get("REFERENCE_POLICIES", ()))
+    reference_networks = tuple(policy_from_arch(entry.arch, action_dim=entry.action_dim) for entry in references)
+    reference_mask = None
+    learned_reference = constraint is not None and constraint.reference_opponent == "learned"
+    if constraint is not None:
+        if (set(trainable_teams) != set(TEAMS) and scripted_red is None) or (learned_reference and not references):
+            raise ValueError(
+                "constraint alignment requires both teams or scripted Red, and a validated frozen reference pool"
+            )
+        if not learned_reference and (scripted_red != "fsm" or trainable_teams != ("blue",) or references):
+            raise ValueError("FSM references require Blue-only FSM training and no learned reference policies")
+        if base.get("OPPONENT_POPULATION") or base.get("ADAPTIVE_UPDATES"):
+            raise ValueError("constraint alignment cannot combine populations or adaptive Red gating")
+        if getattr(networks["blue"], "value_heads", 1) != 2:
+            raise ValueError("constraint Blue requires value_heads: 2")
+        if num_steps != base["TRAIN_VARIANT"].num_steps:
+            raise ValueError("constraint rollout length must equal the finite episode horizon")
+        for cfg in team_configs.values():
+            if cfg["GAMMA"] != 1 or cfg.get("NORM_REWARDS") or cfg.get("REWARD_SCALE", 1) != 1:
+                raise ValueError("constraint signals require gamma=1 and unnormalized, unscaled rewards")
+        reference_count = constraint.reference_envs(num_envs)
+        reference_mask = jnp.arange(num_envs) >= num_envs - reference_count
+        reference_weights = jnp.asarray(base.get("REFERENCE_WEIGHTS", ()))
+        floor = float(base["REFERENCE_FLOOR"])
     population = OpponentPopulationSettings.from_config(base.get("OPPONENT_POPULATION"))
     if population is not None and set(trainable_teams) != set(TEAMS):
-        raise ValueError("OPPONENT_POPULATION requires both teams training")
+        if trainable_teams != ("blue",) or scripted_red != "fsm" or population.percentages[0] != 0:
+            raise ValueError("OPPONENT_POPULATION requires both teams or Blue with an entirely scripted population")
+        if population.preserve_red_batch_size:
+            raise ValueError("Blue-only populations require preserve_red_batch_size: false")
     if any(cfg.get("OPPONENT_POPULATION") != base.get("OPPONENT_POPULATION") for cfg in team_configs.values()):
         raise ValueError("both teams must share OPPONENT_POPULATION")
     # Preserve the exact legacy environment, keys and updater for a pure
@@ -545,6 +627,18 @@ def make_joint_train(
     env_factory = (
         make_joint_jax_env if population is None else lambda variant, **kw: PopulationCC4Env(variant, population, **kw)
     )
+    if scripted_red is not None and population is None:
+        from jaxborg.blue_only_env import BlueOnlyCC4Env
+
+        def env_factory(variant, **kw):
+            return BlueOnlyCC4Env(
+                variant,
+                scripted_red=scripted_red,
+                reference_envs=constraint.reference_envs(num_envs) if constraint is not None else 0,
+                reference_opponent=constraint.reference_opponent if constraint is not None else "learned",
+                **kw,
+            )
+
     env = env_factory(
         base["TRAIN_VARIANT"],
         topology_mode=base.get("TOPOLOGY_MODE", "generative"),
@@ -570,7 +664,7 @@ def make_joint_train(
 
     reset_key, topology_key = jax.random.split(jax.random.PRNGKey(int(base["SEED"])))
     reset_keys = jax.random.split(reset_key, rollout_envs)
-    if (topology_bank or population is not None) and hasattr(env, "reset_batch"):
+    if (topology_bank or population is not None or scripted_red is not None) and hasattr(env, "reset_batch"):
         init_obs, init_env_state = env.reset_batch(reset_keys, topology_key)
     else:
         init_obs, init_env_state = jax.vmap(env.reset)(reset_keys)
@@ -585,18 +679,31 @@ def make_joint_train(
             params = supplied_params.get(team)
             if params is None:
                 params = init_policy_params(networks[team], keys[team], int(obs_shape[-1]))
-            state_class = TrainState if population is None else PopulationTrainState
+            state_class = TrainState if population is None and constraint is None else PopulationTrainState
             states[team] = state_class.create(
                 apply_fn=networks[team].apply,
                 params=params,
                 tx=_make_optimizer(cfg),
-                **({"ppo_updates": jnp.int32(0)} if population is not None else {}),
+                **({"ppo_updates": jnp.int32(0)} if population is not None or constraint is not None else {}),
             )
         return states
 
     updaters = {
         team: _make_team_updater(
-            networks[team], {**team_configs[team], "MASK_EMPTY_MINIBATCHES": population is not None}
+            networks[team],
+            {
+                **team_configs[team],
+                "MASK_EMPTY_MINIBATCHES": population is not None or constraint is not None,
+                **(
+                    {
+                        "NORMALIZE_ADVANTAGES": False,
+                        "GAE_LAMBDA": constraint.attribute_gae_lambda,
+                        "REFERENCE_GAE_LAMBDA": constraint.reference_gae_lambda,
+                    }
+                    if constraint is not None
+                    else {}
+                ),
+            },
         )
         for team in trainable_teams
     }
@@ -628,11 +735,40 @@ def make_joint_train(
             carry,
         )
 
+    def initial_alignment_state():
+        if constraint is None:
+            return None
+        return {
+            "constraint": initial_constraint_state(constraint, num_envs),
+            "carries": {team: initial_carry(networks[team], sequence_counts[team]) for team in TEAMS},
+            "resets": {team: jnp.ones((num_envs, num_agents[team]), jnp.bool_) for team in TEAMS},
+            "reference_carries": tuple(initial_carry(net, sequence_counts["red"]) for net in reference_networks),
+            "reference_ids": jax.random.choice(
+                jax.random.PRNGKey(int(base["SEED"]) + 7129),
+                len(references),
+                shape=(num_envs,),
+                p=reference_weights,
+            )
+            if learned_reference
+            else jnp.zeros(num_envs, jnp.int32),
+        }
+
     # Do not donate the nested team state here. Small scalar leaves in the two
     # reward-normalizer pytrees may alias after construction, and XLA rejects
     # donating one physical buffer through two flattened arguments.
     @jax.jit
-    def collect_and_update(train_states, env_state, obs, rng, reward_norm_states, update_idx=None, adaptive_state=None):
+    def collect_and_update(
+        train_states,
+        env_state,
+        obs,
+        rng,
+        reward_norm_states,
+        update_idx=None,
+        adaptive_state=None,
+        alignment_state=None,
+    ):
+        if (constraint is None) != (alignment_state is None):
+            raise ValueError("alignment_state is required exactly when constraint alignment is enabled")
         if update_idx is None and any(update_intervals[team] > 1 for team in trainable_teams):
             raise ValueError("update_idx is required when UPDATE_EVERY is greater than 1")
         if adaptive_settings is not None:
@@ -653,8 +789,13 @@ def make_joint_train(
         # Row 0 of a window opens a sequence, so it resets by definition.
         reset_init = {team: jnp.ones((rollout_envs, num_agents[team]), dtype=jnp.bool_) for team in TEAMS}
 
+        if constraint is not None:
+            window_carries = alignment_state["carries"]
+            reset_init = alignment_state["resets"]
+        constraint_stats = jnp.zeros(3, jnp.float32)
+
         def env_step(carry, _):
-            env_state, obs, rng, norm_states, info_sums, carries, resets = carry
+            env_state, obs, rng, norm_states, info_sums, carries, resets, alignment_state, constraint_stats = carry
             masks = jax.vmap(env.get_avail_actions)(env_state)
             rng, blue_key, red_key, step_key = jax.random.split(rng, 4)
             actions = {}
@@ -669,6 +810,22 @@ def make_joint_train(
                 flat_obs = obs_batch.reshape((-1, obs_batch.shape[-1]))
                 flat_mask = mask_batch.reshape((-1, mask_batch.shape[-1]))
                 critic_obs = critic_observations(team, env_state)
+                if team == "red" and scripted_red is not None:
+                    # FSM dispatch ignores these placeholders. Reference slots
+                    # get immutable pool actions below; neither uses this net.
+                    shape = (rollout_envs, num_agents[team])
+                    team_actions = jnp.zeros(shape, jnp.int32)
+                    for name in names:
+                        actions[name] = jnp.zeros(rollout_envs, jnp.int32)
+                    transition_parts[team] = (
+                        obs_batch,
+                        mask_batch,
+                        team_actions,
+                        jnp.zeros(shape),
+                        jnp.zeros(shape),
+                        None,
+                    )
+                    continue
                 pi, value, carries[team] = policy_step(
                     networks[team],
                     train_states[team].params,
@@ -678,6 +835,9 @@ def make_joint_train(
                     reset=resets[team].reshape(-1),
                     critic_obs=None if critic_obs is None else critic_obs.reshape((-1, critic_obs.shape[-1])),
                 )
+                if constraint is not None and team == "blue":
+                    heads = jnp.repeat(reference_mask.astype(jnp.int32), num_agents[team])
+                    value = jnp.take_along_axis(value, heads[:, None], axis=-1)[:, 0]
                 flat_action = pi.sample(seed=action_key)
                 flat_log_prob = pi.log_prob(flat_action)
                 shape = (rollout_envs, num_agents[team])
@@ -692,6 +852,29 @@ def make_joint_train(
                     flat_log_prob.reshape(shape),
                     critic_obs,
                 )
+
+            if learned_reference:
+                ref_obs = jnp.stack([obs[name] for name in agents["red"]], axis=1)
+                ref_mask = jnp.stack([masks[name] for name in agents["red"]], axis=1)
+                next_reference_carries = []
+                for index, (net, entry, ref_carry) in enumerate(
+                    zip(reference_networks, references, alignment_state["reference_carries"], strict=True)
+                ):
+                    rng, ref_key = jax.random.split(rng)
+                    pi, _, ref_carry = policy_step(
+                        net,
+                        entry.weights,
+                        ref_obs.reshape((-1, ref_obs.shape[-1])),
+                        ref_mask.reshape((-1, ref_mask.shape[-1])),
+                        carry=ref_carry,
+                        reset=resets["red"].reshape(-1),
+                    )
+                    ref_actions = pi.sample(seed=ref_key).reshape((num_envs, num_agents["red"]))
+                    selected = reference_mask & (alignment_state["reference_ids"] == index)
+                    for agent_index, name in enumerate(agents["red"]):
+                        actions[name] = jnp.where(selected, ref_actions[:, agent_index], actions[name])
+                    next_reference_carries.append(ref_carry)
+                alignment_state = {**alignment_state, "reference_carries": tuple(next_reference_carries)}
 
             before = env_state.state
             step_key, topology_key = jax.random.split(step_key)
@@ -709,6 +892,27 @@ def make_joint_train(
                     infos[f"population.{name}.return"] = jnp.where(selected, infos["reward_selected"], 0)
             info_sums = {key: info_sums[key] + jnp.asarray(infos[key], dtype=jnp.float32) for key in info_keys}
             done_env = dones["__all__"].astype(jnp.float32)
+            if constraint is not None:
+                accounting, step_stats = constraint_step(
+                    alignment_state["constraint"],
+                    infos["reward_default"],
+                    done_env > 0,
+                    reference_mask,
+                    floor,
+                    num_steps,
+                )
+                constraint_stats += step_stats
+                rng, ref_select_key = jax.random.split(rng)
+                next_ids = (
+                    jax.random.choice(ref_select_key, len(references), shape=(num_envs,), p=reference_weights)
+                    if learned_reference
+                    else alignment_state["reference_ids"]
+                )
+                alignment_state = {
+                    **alignment_state,
+                    "constraint": accounting,
+                    "reference_ids": jnp.where(done_env > 0, next_ids, alignment_state["reference_ids"]),
+                }
             transitions = {}
             next_resets = {}
             for team in TEAMS:
@@ -717,6 +921,15 @@ def make_joint_train(
                 part = team_slices[team]
                 sample_mask = (env_state.opponent_id[part] == 0) if population is not None and team == "red" else None
                 raw_reward = rewards[names[0]][part]
+                if constraint is not None:
+                    target = infos[f"reward_cia_{constraint.target.lower()}"] / num_steps
+                    raw_reward = (
+                        jnp.where(reference_mask, infos["reward_default"] / num_steps, target)
+                        if team == "blue"
+                        else -target
+                    )
+                    if team == "red":
+                        sample_mask = ~reference_mask
                 scaled_reward, next_norm = _normalize_reward(
                     raw_reward,
                     done_env[part],
@@ -748,6 +961,9 @@ def make_joint_train(
                     if population is not None:
                         actor_mask *= learned[:, None]
                         critic_mask *= learned[:, None]
+                if constraint is not None and team == "red":
+                    actor_mask *= (~reference_mask)[:, None]
+                    critic_mask *= (~reference_mask)[:, None]
                 transitions[team] = TeamTransition(
                     done=transition_done[part],
                     action=team_actions[part],
@@ -763,12 +979,44 @@ def make_joint_train(
                     sample_mask=jnp.broadcast_to(sample_mask[:, None], reward_batch.shape)
                     if sample_mask is not None
                     else None,
+                    value_head=jnp.broadcast_to(reference_mask[:, None], reward_batch.shape).astype(jnp.int32)
+                    if constraint is not None and team == "blue"
+                    else None,
+                    policy_weight=jnp.broadcast_to(
+                        jnp.where(reference_mask, alignment_state["constraint"].multiplier, 1)[:, None],
+                        reward_batch.shape,
+                    )
+                    if constraint is not None and team == "blue"
+                    else None,
                 )
-            return (new_env_state, new_obs, rng, norm_states, info_sums, carries, next_resets), transitions
+            return (
+                new_env_state,
+                new_obs,
+                rng,
+                norm_states,
+                info_sums,
+                carries,
+                next_resets,
+                alignment_state,
+                constraint_stats,
+            ), transitions
 
-        (env_state, obs, rng, reward_norm_states, info_sums, carries, resets), trajectories = jax.lax.scan(
+        (
+            (env_state, obs, rng, reward_norm_states, info_sums, carries, resets, alignment_state, constraint_stats),
+            trajectories,
+        ) = jax.lax.scan(
             env_step,
-            (env_state, obs, rng, reward_norm_states, info_init, window_carries, reset_init),
+            (
+                env_state,
+                obs,
+                rng,
+                reward_norm_states,
+                info_init,
+                window_carries,
+                reset_init,
+                alignment_state,
+                constraint_stats,
+            ),
             None,
             num_steps,
         )
@@ -776,7 +1024,11 @@ def make_joint_train(
         # Gate Red updates on Blue's selected objective before normalization,
         # including CIA shaping when enabled.
         raw_blue_return = info_sums["reward_selected"][:num_envs].mean()
-        red_available = jnp.any(trajectories["red"].critic_mask > 0) if population is not None else jnp.asarray(True)
+        red_available = (
+            jnp.any(trajectories["red"].critic_mask > 0)
+            if population is not None or constraint is not None
+            else jnp.asarray(True)
+        )
         if adaptive_settings is not None:
             red_update_due, adaptive_state, adaptive_metrics = adaptive_red_update(
                 adaptive_settings,
@@ -793,19 +1045,27 @@ def make_joint_train(
             obs_batch = jnp.stack([obs[name] for name in names], axis=1)
             flat_obs = obs_batch.reshape((-1, obs_batch.shape[-1]))
             critic_obs = critic_observations(team, env_state)
-            _, last_value, _ = policy_step(
-                networks[team],
-                train_states[team].params,
-                flat_obs,
-                carry=carries[team],
-                reset=resets[team].reshape(-1),
-                critic_obs=None if critic_obs is None else critic_obs.reshape((-1, critic_obs.shape[-1])),
-            )
+            if team == "red" and scripted_red is not None:
+                last_value = jnp.zeros(flat_obs.shape[0])
+            else:
+                _, last_value, _ = policy_step(
+                    networks[team],
+                    train_states[team].params,
+                    flat_obs,
+                    carry=carries[team],
+                    reset=resets[team].reshape(-1),
+                    critic_obs=None if critic_obs is None else critic_obs.reshape((-1, critic_obs.shape[-1])),
+                )
+            if constraint is not None and team == "blue":
+                heads = jnp.repeat(reference_mask.astype(jnp.int32), num_agents[team])
+                last_value = jnp.take_along_axis(last_value, heads[:, None], axis=-1)[:, 0]
             last_value = last_value.reshape((rollout_envs, num_agents[team]))
             if team == "red":
                 last_value = last_value * env_state.state.red_agent_active.astype(jnp.float32)
                 if population is not None:
                     last_value *= (env_state.opponent_id == 0)[:, None]
+                if constraint is not None:
+                    last_value *= (~reference_mask)[:, None]
             last_value = last_value[team_slices[team]]
 
             zero = jnp.zeros((), dtype=jnp.float32)
@@ -841,7 +1101,7 @@ def make_joint_train(
                 )
                 if team == "red":
                     did_update &= red_available
-                if update_intervals[team] == 1 and not adaptive_red and population is None:
+                if update_intervals[team] == 1 and not adaptive_red and population is None and constraint is None:
                     train_states[team], team_metrics = update_team(train_states[team])
                 else:
                     train_states[team], team_metrics = jax.lax.cond(
@@ -854,7 +1114,7 @@ def make_joint_train(
             cfg = team_configs[team]
             team_metrics["update_count"] = (
                 train_states[team].ppo_updates
-                if population is not None
+                if population is not None or constraint is not None
                 else train_states[team].step // (cfg["NUM_MINIBATCHES"] * cfg["UPDATE_EPOCHS"])
             )
             if team == "red" and adaptive_settings is not None:
@@ -893,6 +1153,12 @@ def make_joint_train(
                 team_metrics["usable_env_steps"] = eligible_steps
                 team_metrics["usable_samples"] = trajectories[team].critic_mask.sum()
                 team_metrics["optimizer_steps"] = train_states[team].step
+            if constraint is not None:
+                learning_return = _masked_mean(
+                    info_sums[f"reward_cia_{constraint.target.lower()}"] / num_steps, ~reference_mask
+                )
+                team_metrics["raw_rollout_return"] = learning_return if team == "blue" else -learning_return
+                team_metrics["mean_rollout_return"] = team_metrics["raw_rollout_return"]
             team_metrics["actor_fraction"] = trajectories[team].actor_mask.mean()
             team_metrics["critic_fraction"] = trajectories[team].critic_mask.mean()
             metrics[team] = team_metrics
@@ -925,9 +1191,36 @@ def make_joint_train(
                     }
                 )
             metrics["population"] = population_metrics
+        if constraint is not None:
+            accounting, constraint_metrics = update_multiplier(
+                alignment_state["constraint"],
+                constraint_stats,
+                constraint,
+                floor,
+                num_steps,
+            )
+            constraint_metrics["multiplier_used"] = alignment_state["constraint"].multiplier
+            constraint_metrics["target_score"] = metrics["blue"]["raw_rollout_return"]
+            for key in ("c", "i", "a"):
+                constraint_metrics[f"learning_{key}"] = _masked_mean(
+                    info_sums[f"reward_cia_{key}"] / num_steps, ~reference_mask
+                )
+                constraint_metrics[f"reference_{key}"] = _masked_mean(
+                    info_sums[f"reward_cia_{key}"] / num_steps, reference_mask
+                )
+            for team in TEAMS:
+                constraint_metrics[f"{team}_optimizer_steps"] = train_states[team].step
+                constraint_metrics[f"{team}_updates"] = train_states[team].ppo_updates
+            constraint_metrics["learning_default_return"] = _masked_mean(info_sums["reward_default"], ~reference_mask)
+            metrics["constraint"] = constraint_metrics
+            metrics["game"]["red_return"] = metrics["red"]["raw_rollout_return"]
+            alignment_state = {**alignment_state, "constraint": accounting, "carries": carries, "resets": resets}
         result = (train_states, env_state, obs, rng, reward_norm_states, metrics)
+        if constraint is not None:
+            return (*result, alignment_state)
         return (*result, adaptive_state) if adaptive_settings is not None else result
 
+    collect_and_update.initial_alignment_state = initial_alignment_state
     return env, init_obs, init_env_state, init_train_states, collect_and_update
 
 

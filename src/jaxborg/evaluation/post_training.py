@@ -32,7 +32,19 @@ from jaxborg.evaluation.play_priors import PlayPriorsSettings
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _NAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
-_PLACEHOLDERS = frozenset({"model", "recipe", "backend", "exp_dir", "eval_dir", "name", "nondiverse_red"})
+_PLACEHOLDERS = frozenset(
+    {
+        "model",
+        "recipe",
+        "backend",
+        "exp_dir",
+        "eval_dir",
+        "name",
+        "nondiverse_red",
+        "non_pbt_red_exp_dir",
+        "non_pbt_red_seeds",
+    }
+)
 
 
 def _normalise_arg(value: Any, *, location: str) -> str:
@@ -391,6 +403,13 @@ def run_configured_evaluations_after_training(
 
     if nondiverse_red is not None:
         replacements["nondiverse_red"] = str(nondiverse_red)
+
+    if any("{non_pbt_red_" in arg for job in evaluations for arg in job.args):
+        from jaxborg.evaluation.non_pbt_red import pool_defaults
+
+        replacements["non_pbt_red_exp_dir"], replacements["non_pbt_red_seeds"] = pool_defaults()
+        if replacements["non_pbt_red_exp_dir"] is None:
+            raise ValueError("Set JAXBORG_NON_PBT_RED_EXP_DIR to the non-PBT Red experiment directory")
 
     for index, evaluation in enumerate(evaluations, 1):
         script = evaluation.resolve_script()

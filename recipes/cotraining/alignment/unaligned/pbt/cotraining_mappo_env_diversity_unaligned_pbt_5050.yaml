@@ -1,0 +1,266 @@
+# JAX PBT: opponent percentages are sampled per episode.
+meta:
+  name: cotraining_mappo_env_diversity_unaligned_pbt_5050
+  source: cotraining_mappo_env_diversity_unaligned
+  added: '2026-12-07'
+  notes: 'Unaligned PBT: 50% learned Red / 50% FSM per episode. Both teams learn; Red updates only on learned-opponent
+    episodes. No CIA shaping or targeted CIA opponents during training. Matches the current 70M control budget
+    (69.984M realized), 450-feature observations and PPO settings. Evaluate all seven Blue checkpoints against
+    other-seed non-diverse non-PBT Reds.'
+algorithm: mappo
+cage4_enhanced_obs: true
+mlflow:
+  checkpoint_eval:
+    every_steps: 10032000
+    episodes_per_seed: 1
+    seed: 1000
+    deterministic: false
+core:
+  lr: 0.0003
+  anneal_lr: false
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  ent_coef: 0.01
+  norm_rewards: true
+arch:
+  name: shared
+  hidden_dim: 256
+  hidden_layers: 2
+  activation: tanh
+train:
+  reward:
+    name: default
+    lambda: 0.0
+    weights:
+      C: 0.0
+      I: 0.0
+      A: 0.0
+  teams: both
+  team_overrides:
+    blue:
+      arch:
+        name: mappo
+        hidden_dim: 256
+        hidden_layers: 2
+        activation: tanh
+        critic_input: global_state
+      core:
+        clip_value_loss: true
+    red:
+      arch:
+        name: mappo
+        team: red
+        hidden_dim: 256
+        hidden_layers: 2
+        activation: tanh
+        critic_input: global_state
+      core:
+        clip_value_loss: true
+  update_every:
+    blue: 1
+    red: 1
+  episode_length: 500
+  buffer_size: 5120000
+  minibatch_size: 320000
+  sgd_iterations: 64
+  total_timesteps: 70000000
+  variant: cia_resilience
+  topology_generation:
+    generator: jax
+    seed_start: 0
+    count: 100
+    op_zone_servers: 3
+    cache_dir: .bank_cache/topologies/cotraining/alignment/train_ops3
+  alignment_reward_type: bonus
+  opponent_population:
+    enabled: true
+    preserve_red_batch_size: false
+    blue:
+    - opponent: cotrained
+      percentage: 50
+    - opponent: fsm
+      percentage: 50
+eval:
+  variant: cia_resilience
+  cia:
+    enabled: true
+    metric: resilience
+    role_assignment: fixed_per_topology
+  topology_generation:
+    generator: jax
+    seed_start: 100
+    count: 10
+    op_zone_servers: 3
+    cache_dir: .bank_cache/topologies/cotraining/eval_ops3
+  topology_sampling: exhaustive
+  cross_seed_play:
+    enabled: true
+    max_checkpoints: 7
+    seeds: 1000-1009
+    episodes_per_seed: 1
+    deterministic: false
+    required: true
+  env_diversity:
+    enabled: true
+    baseline_recipe: cotraining_mappo_unaligned_pbt_5050
+    seeds: 1000-1009
+    episodes_per_seed: 1
+    deterministic: false
+  play_priors:
+    enabled: true
+    seeds: 1000-1002
+    episodes_per_seed: 1
+    deterministic: false
+    max_checkpoints: 7
+    required: true
+    include_final: true
+  cross_play:
+    enabled: true
+    seeds: 1000-1002
+    episodes_per_seed: 1
+    deterministic: false
+    max_checkpoints: 7
+    include_final: true
+    required: true
+  checkpoint_scripted_reds:
+    enabled: true
+    reds:
+    - fsm
+    - cia_c
+    - cia_i
+    - cia_a
+    seeds: 1000-1009
+    episodes_per_seed: 1
+    required: true
+    every_steps: 10032000
+    include_final: true
+    deterministic: false
+  after_training:
+  - name: cage4-benchmark
+    script: scripts/eval/eval_scripted_reds.py
+    jax_platforms: cpu
+    args:
+    - --eval-name
+    - cage4-benchmark
+    - --reds
+    - fsm
+    - --seeds
+    - 1000-1099
+    - --episodes-per-seed
+    - 1
+    - --workers
+    - 4
+    required: true
+  - name: learned-red-ppo
+    script: scripts/eval/eval_matchup.py
+    model_arg: null
+    args:
+    - --recipe
+    - '{recipe}'
+    - --policy-backend
+    - '{backend}'
+    - --blue-path
+    - '{model}'
+    - --red-path
+    - '{model}'
+    - --episodes-per-seed
+    - 1
+    - --seeds
+    - 1000-1009
+    required: true
+  - name: scripted-reds
+    script: scripts/eval/eval_scripted_reds_jax.py
+    args:
+    - --recipe
+    - '{recipe}'
+    - --reds
+    - fsm
+    - cia_c
+    - cia_i
+    - cia_a
+    - --seeds
+    - 1000-1009
+    - --episodes-per-seed
+    - 1
+    - --progress
+    required: true
+  - name: hmarl-reds
+    script: scripts/eval/eval_hmarl_reds.py
+    args:
+    - --recipe
+    - '{recipe}'
+    - --reds
+    - aggressive
+    - stealthy
+    - impact
+    - --seeds
+    - 1000-1009
+    - --episodes-per-seed
+    - 1
+    - --progress
+    required: true
+  - name: hmarl-expert-vs-cotrained-red
+    script: scripts/eval/eval_hmarl.py
+    model_arg: --red-model
+    required: true
+    args:
+    - --recipe
+    - hmarl_expert
+    - --learned-only
+    - --seeds
+    - 1000-1009
+    - --episodes-per-seed
+    - 1
+    - --progress
+  - name: hmarl-meta-vs-cotrained-red
+    script: scripts/eval/eval_hmarl.py
+    model_arg: --red-model
+    required: true
+    args:
+    - --recipe
+    - hmarl_meta
+    - --learned-only
+    - --seeds
+    - 1000-1009
+    - --episodes-per-seed
+    - 1
+    - --progress
+  - name: nondiverse-red
+    script: scripts/eval/eval_matchup.py
+    model_arg: --blue-path
+    args:
+    - --recipe
+    - '{recipe}'
+    - --policy-backend
+    - '{backend}'
+    - --red-path
+    - '{nondiverse_red}'
+    - --name
+    - nondiverse-red
+    - --seeds
+    - 1000-1009
+    - --episodes-per-seed
+    - 1
+    required: true
+  - name: non-pbt-red
+    script: scripts/eval/eval_non_pbt_red.py
+    required: true
+    args:
+    - --recipe
+    - '{recipe}'
+    - --red-recipe
+    - cotraining_mappo_unaligned
+    - --red-exp-dir
+    - '{non_pbt_red_exp_dir}'
+    - --red-train-seeds
+    - '{non_pbt_red_seeds}'
+    - --max-checkpoints
+    - '7'
+jax:
+  num_envs: 96
+  num_minibatches: 16
+  update_epochs: 4
+  checkpoint_every_updates: 209

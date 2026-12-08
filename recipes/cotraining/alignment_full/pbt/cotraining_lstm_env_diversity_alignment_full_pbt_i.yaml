@@ -67,6 +67,7 @@ train:
     count: 100
     op_zone_servers: 3
     cache_dir: .bank_cache/topologies/cotraining/alignment/train_ops3
+  alignment_reward_type: bonus
   opponent_population:
     enabled: true
     preserve_red_batch_size: false
@@ -242,6 +243,20 @@ eval:
         - --episodes-per-seed
         - 1
       required: true
+    - name: non-pbt-red
+      script: scripts/eval/eval_non_pbt_red.py
+      required: true
+      args:
+      - --recipe
+      - '{recipe}'
+      - --red-recipe
+      - cotraining_lstm_unaligned
+      - --red-exp-dir
+      - '{non_pbt_red_exp_dir}'
+      - --red-train-seeds
+      - '{non_pbt_red_seeds}'
+      - --max-checkpoints
+      - '7'
 # 48,000 steps per rollout; 1,458 updates total. Round the 10M checkpoint interval up to 209 updates.
 jax:
   num_envs: 96

@@ -101,6 +101,31 @@ def evaluate_training_checkpoint(
     trainable_teams = training_teams(recipe)
 
     with _paired_eval_rng(seed=eval_seed, torch_rng=backend_name == "cyborg"):
+        if backend_name == "jax" and recipe.get("train", {}).get("scripted_red"):
+            from jaxborg.evaluation.jax_scripted_red import evaluate_jax_scripted_reds
+            from jaxborg.evaluation.reward_reporting import reward_fields
+
+            eval_config = project_eval(recipe, materialize_topologies=True)
+            row = evaluate_jax_scripted_reds(
+                checkpoint_path,
+                base_variant=variant,
+                topology_paths=eval_config["TOPOLOGY_BANK"],
+                reds=(recipe["train"]["scripted_red"],),
+                seeds=[eval_seed],
+                episodes_per_seed=episodes_per_seed,
+                deterministic=deterministic,
+                recipe=recipe,
+            )[0]
+            return TrainingCheckpointEvaluation(
+                mean_rewards={"blue": float(row["mean_reward"])},
+                cia_summary=row["cia_summary"],
+                per_episode_cia=row["per_episode_cia"],
+                episode_role_map_ids=row["episode_role_map_ids"],
+                topology_role_maps=row["topology_role_maps"],
+                reward_scores=reward_fields(
+                    row["per_episode"], row["per_episode_cia"], steps=variant.num_steps, recipe=recipe
+                ),
+            )
         if _uses_learned_red(recipe):
             from jaxborg.evaluation.matchup_runner import evaluate_matchup
 
