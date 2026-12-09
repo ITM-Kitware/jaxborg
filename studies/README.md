@@ -18,3 +18,4 @@ The methods use shared recording and replay interfaces. Supply the checkpoints, 
 - [Continue the paired Blue LSTM width comparison](blue-lstm-width-extension/README.md)
 - [Audit Blue recovery on matched episode traces](blue-recovery-trace/README.md)
 - [Test previous-action feedback for Blue recovery](blue-action-feedback/README.md)
+- [Compare layout diversity and opponent diversity for Blue defense](layout-opponent-diversity/README.md)
