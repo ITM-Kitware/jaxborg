@@ -1,7 +1,8 @@
 diff --git a/scripts/train/algorithms/ippo_jax.py b/scripts/train/algorithms/ippo_jax.py
+index 3b8334a..2cc21a2 100644
 --- a/scripts/train/algorithms/ippo_jax.py
 +++ b/scripts/train/algorithms/ippo_jax.py
-@@ -121,14 +121,14 @@
+@@ -121,14 +121,14 @@ def compute_value_loss(value, old_value, targets, clip_eps, clip_value_loss):
      return 0.5 * jnp.maximum(value_losses, value_losses_clipped).mean()
  
  
@@ -18,10 +19,24 @@ diff --git a/scripts/train/algorithms/ippo_jax.py b/scripts/train/algorithms/ipp
          variant,
          training_mode=bool(config.get("TRAINING_MODE", True)),
          topology_path=list(topology_bank) if topology_bank else None,
+@@ -155,9 +155,9 @@ def make_train(config, network):
+         init_env_state = LogEnvState(
+             env_state=init_inner_state,
+             episode_returns=log_zeros,
+-            episode_lengths=log_zeros,
+-            returned_episode_returns=log_zeros,
+-            returned_episode_lengths=log_zeros,
++            episode_lengths=log_zeros.copy(),
++            returned_episode_returns=log_zeros.copy(),
++            returned_episode_lengths=log_zeros.copy(),
+         )
+ 
+         def step_batch(keys, state, actions, topology_key):
 diff --git a/src/jaxborg/evaluation/jax_env_factory.py b/src/jaxborg/evaluation/jax_env_factory.py
+index 2b3f15b..8fb0566 100644
 --- a/src/jaxborg/evaluation/jax_env_factory.py
 +++ b/src/jaxborg/evaluation/jax_env_factory.py
-@@ -69,12 +69,13 @@
+@@ -69,12 +69,13 @@ def make_jax_env(
      phase_boundary_bank: Sequence[Sequence[int]] | None = None,
      phase_rewards_bank: Sequence | None = None,
      name: str | None = None,
@@ -36,30 +51,9 @@ diff --git a/src/jaxborg/evaluation/jax_env_factory.py b/src/jaxborg/evaluation/
          num_steps=variant.num_steps,
          topology_mode=topology_mode,
          training_mode=training_mode,
-diff --git a/src/jaxborg/parity/fsm_red_env.py b/src/jaxborg/parity/fsm_red_env.py
---- a/src/jaxborg/parity/fsm_red_env.py
-+++ b/src/jaxborg/parity/fsm_red_env.py
-@@ -287,6 +287,9 @@
-         obs, next_states = jax.lax.cond(jnp.any(done), reset_finished, lambda _: (obs, next_states), None)
-         return obs, next_states, rewards, dones, info
- 
-+    def _select_red_actions(self, env_state, state, roles, keys):
-+        return self._red_selector(state, env_state.const, roles, keys)
-+
-     @partial(jax.jit, static_argnums=[0])
-     def step_env(
-         self,
-@@ -308,7 +311,7 @@
-             fsm_actions_arr,
-             eligible_arr,
-             sim_state,
--        ) = self._red_selector(state_before, env_state.const, host_resilience_role, red_keys)
-+        ) = self._select_red_actions(env_state, state_before, host_resilience_role, red_keys)
- 
-         red_actions = {f"red_{r}": red_action_arr[r] for r in range(NUM_RED_AGENTS)}
-         target_hosts = [target_hosts_arr[r] for r in range(NUM_RED_AGENTS)]
 diff --git a/src/jaxborg/evaluation/resume_state.py b/src/jaxborg/evaluation/resume_state.py
 new file mode 100644
+index 0000000..7021a1d
 --- /dev/null
 +++ b/src/jaxborg/evaluation/resume_state.py
 @@ -0,0 +1,203 @@
@@ -266,3 +260,26 @@ new file mode 100644
 +            raise ValueError("Runtime cannot preserve the checkpoint's array/dtype/weak-type contract")
 +        restored.append(leaf)
 +    return jax.tree_util.tree_unflatten(definition, restored), metadata
+diff --git a/src/jaxborg/parity/fsm_red_env.py b/src/jaxborg/parity/fsm_red_env.py
+index 365fcdb..dac8447 100644
+--- a/src/jaxborg/parity/fsm_red_env.py
++++ b/src/jaxborg/parity/fsm_red_env.py
+@@ -287,6 +287,9 @@ class FsmRedCC4Env(MultiAgentEnv):
+         obs, next_states = jax.lax.cond(jnp.any(done), reset_finished, lambda _: (obs, next_states), None)
+         return obs, next_states, rewards, dones, info
+ 
++    def _select_red_actions(self, env_state, state, roles, keys):
++        return self._red_selector(state, env_state.const, roles, keys)
++
+     @partial(jax.jit, static_argnums=[0])
+     def step_env(
+         self,
+@@ -308,7 +311,7 @@ class FsmRedCC4Env(MultiAgentEnv):
+             fsm_actions_arr,
+             eligible_arr,
+             sim_state,
+-        ) = self._red_selector(state_before, env_state.const, host_resilience_role, red_keys)
++        ) = self._select_red_actions(env_state, state_before, host_resilience_role, red_keys)
+ 
+         red_actions = {f"red_{r}": red_action_arr[r] for r in range(NUM_RED_AGENTS)}
+         target_hosts = [target_hosts_arr[r] for r in range(NUM_RED_AGENTS)]
