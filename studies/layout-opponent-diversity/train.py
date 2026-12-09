@@ -147,6 +147,7 @@ def train(root, task, stop_update, resume_update, smoke, smoke_reference):
         checkpoint = save_training_state(
             stage / "training-state.npz", state=state, metadata={"contract": contract, "update": stop_update}
         )
+        (stage / "training-state.npz").chmod(0o640)
         model = stage / "blue.safetensors"
         save_jax_bundle(
             model,

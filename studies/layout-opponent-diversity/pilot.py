@@ -24,6 +24,7 @@ def digest(path):
 def write_json(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(mode="w", prefix=f".{path.name}.", dir=path.parent, delete=False) as stream:
+        os.fchmod(stream.fileno(), 0o640)
         pending = Path(stream.name)
     try:
         pending.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n")
