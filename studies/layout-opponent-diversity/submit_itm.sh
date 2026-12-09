@@ -12,20 +12,28 @@ runner="$(cd "$(dirname "$0")" && pwd)/run_itm.sh"
 test -s "$root/inputs/manifest.json"
 mkdir -p "$root/logs"
 
+gate=()
+if [[ -n "${7:-}" ]]; then
+    gate=(--dependency="afterok:$7" --kill-on-invalid-dep=yes)
+fi
+printf -v train_command '%q ' bash "$runner" "$root" "$runtime" "$python" train "$stop" "$resume"
+printf -v eval_command '%q ' bash "$runner" "$root" "$runtime" "$python" evaluate "$stop"
+printf -v summary_command '%q ' bash "$runner" "$root" "$runtime" "$python" summarize "$stop"
+
 training=$(sbatch --parsable --partition=community --job-name=blue-diversity-train \
-    --array="0-5%$slots" --gres=gpu:1 --cpus-per-task=4 --mem=32G --time=06:00:00 \
-    --output="$root/logs/train-%A-%a.log" "$runner" "$root" "$runtime" "$python" train "$stop" "$resume")
+    "${gate[@]}" --array="0-5%$slots" --gres=gpu:1 --cpus-per-task=4 --mem=32G --time=06:00:00 \
+    --output="$root/logs/train-%A-%a.log" --wrap="$train_command")
 training=${training%%;*}
 printf 'train\t%s\t%s\n' "$training" "$stop" | tee -a "$root/jobs.tsv"
 
 evaluation=$(sbatch --parsable --partition=community --job-name=blue-diversity-eval \
     --dependency="afterok:$training" --kill-on-invalid-dep=yes --array=0-5%4 \
     --cpus-per-task=4 --mem=12G --time=01:00:00 --output="$root/logs/eval-%A-%a.log" \
-    "$runner" "$root" "$runtime" "$python" evaluate "$stop")
+    --wrap="$eval_command")
 evaluation=${evaluation%%;*}
 printf 'evaluate\t%s\t%s\n' "$evaluation" "$stop" | tee -a "$root/jobs.tsv"
 
 summary=$(sbatch --parsable --partition=community --job-name=blue-diversity-summary \
     --dependency="afterok:$evaluation" --kill-on-invalid-dep=yes --cpus-per-task=1 --mem=2G \
-    --time=00:05:00 --output="$root/logs/summary-%j.log" "$runner" "$root" "$runtime" "$python" summarize "$stop")
+    --time=00:05:00 --output="$root/logs/summary-%j.log" --wrap="$summary_command")
 printf 'summarize\t%s\t%s\n' "${summary%%;*}" "$stop" | tee -a "$root/jobs.tsv"
