@@ -50,28 +50,46 @@ def format_score(value, places=1):
 
 
 def plot_final_rewards(rewards):
-    figure, axis = plt.subplots(figsize=(9.2, 3.1))
-    figure.subplots_adjust(left=0.24, right=0.97, bottom=0.23, top=0.75)
-    figure.suptitle("Blue reward by training arm at 20M steps", x=0.24, y=0.94, ha="left", fontweight="bold")
-    figure.text(0.24, 0.82, "Dots show means. Lines show the range across four runs per arm.", ha="left")
+    figure, axis = plt.subplots(figsize=(9.2, 4.55))
+    figure.subplots_adjust(left=0.24, right=0.97, bottom=0.17, top=0.79)
+    figure.suptitle("Blue reward by training arm at 20M steps", x=0.24, y=0.95, ha="left", fontweight="bold")
+    figure.text(0.24, 0.86, "Large markers show arm averages. Labeled dots show training seeds.", ha="left")
 
     for row, (setup, _, color, marker) in enumerate(SETUPS):
-        means = [
+        scores = [
             mean(rewards["main_20_maps", anchor, seed, setup, red] for red in MAIN_REDS) for anchor, seed in MAIN_SETS
         ]
-        center = mean(means)
-        axis.hlines(row, min(means), max(means), color=color, alpha=0.52, lw=2.5)
-        axis.scatter(center, row, color=color, marker=marker, s=65, zorder=3)
+        center = mean(scores)
+        center_y = row - 0.30
+        axis.scatter(center, center_y, color=color, marker=marker, s=65, zorder=3)
         axis.annotate(
             format_score(center),
-            (center, row),
-            xytext=(0, 11),
+            (center, center_y),
+            xytext=(9, 0),
             textcoords="offset points",
-            ha="center",
+            va="center",
             color=color,
+            fontweight="bold",
         )
+
+        # Keep the seed labels in the same order within every arm.
+        for (_, seed), score, offset in zip(MAIN_SETS, scores, (-0.06, 0.10, 0.26, 0.42), strict=True):
+            seed_y = row + offset
+            axis.scatter(score, seed_y, facecolors="white", edgecolors=color, s=28, linewidths=1.2, zorder=3)
+            axis.annotate(
+                str(seed),
+                (score, seed_y),
+                xytext=(7, 0),
+                textcoords="offset points",
+                va="center",
+                color="#36455A",
+                fontsize=8.5,
+            )
+
+    for row in range(len(SETUPS) - 1):
+        axis.axhline(row + 0.55, color="#C6D0DC", linewidth=0.8)
     axis.set_xlim(-1260, -1035)
-    axis.set_ylim(2.55, -0.66)
+    axis.set_ylim(2.55, -0.45)
     axis.set_yticks(range(len(SETUPS)), [label for _, label, _, _ in SETUPS])
     axis.tick_params(axis="y", length=0, pad=9)
     axis.xaxis.set_major_formatter(FuncFormatter(lambda value, _: format_score(value, 0)))

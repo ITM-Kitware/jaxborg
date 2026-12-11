@@ -2,7 +2,10 @@
 
 ## Abstract
 
-This CAGE 4 pilot gives limited support to the hypothesis that training on more maps helps Blue generalize more than training against more opponents. At 20M steps, Blue trained on 100 maps with one opponent scored 18 points higher on average than Blue trained on one map with four opponents on the shared test of unseen maps and opponents. Each approach led in two of the four matched training sets, and which one led varied by learned test opponent.
+**This CAGE 4 pilot gives limited support to the idea that training on more maps helps Blue generalize more than training against more opponents.**
+
+- **Average reward.** At 20M steps, Blue trained on 100 maps with one opponent averaged 18 points more than Blue trained on one map with four opponents. Both were tested on the same unseen maps and against the same unseen opponents.
+- **Variation across runs.** Each setup led for two of the four training seeds. Which setup led also varied by learned test opponent.
 
 ## Results
 
@@ -14,7 +17,9 @@ At 20M steps, **the 100-map arm scored 18 points higher on average** than the fo
 | 1 map, 4 Reds | -1,153.5 |
 | 100 maps, 1 Red | **-1,135.6** |
 
-![Mean Blue reward and the range across four runs for each training arm](results/final-blue-reward.png)
+![Average stock Blue reward by training arm with all four individual seed scores labeled](results/final-blue-reward.png)
+
+Across the four matched seeds, the 100-map arm ranged from 76 points behind to 131 points ahead of the four-opponent arm.
 
 <details>
 <summary>Scores by training seed</summary>
