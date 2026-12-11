@@ -51,7 +51,6 @@ In the exploratory follow-up, Blue trained on 100 maps scored **57 points higher
 
 - **Same settings.** Only Blue learned. All three training setups used IPPO-LSTM with the same observations, reward, optimizer and training budget.
 - **Four runs per training setup.** Each reached 19.968M steps. For each seed, the three Blues started from the same weights. The single Red was Aggressive for seeds 42 and 314 and CIA-I for seeds 100 and 271.
-- **Full study plan.** Use eight sets of three runs at 49.968M steps per run, with two Blue seeds for each of the four single Reds.
 
 ### Pilot
 
