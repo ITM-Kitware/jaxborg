@@ -41,18 +41,16 @@ In the exploratory follow-up, the 100-map arm led the four-opponent arm by **57 
 
 ## Methods
 
-| Training setup | Training maps | Opponents during training |
-| --- | --- | --- |
-| Baseline | Map 0 | One scripted opponent |
-| More opponents | Map 0 | Aggressive, Stealthy, CIA-C and CIA-I |
-| More maps | 100 maps | The same opponent as the baseline |
+### Training approach
 
-All opponents follow fixed rules while Blue learns.
+- **1 map, 1 Red.** Blue trained on map 0 against one fixed scripted opponent.
+- **1 map, 4 Reds.** Blue trained on map 0 against Aggressive, Stealthy, CIA-C and CIA-I. It faced one of these fixed opponents per episode and got equal practice against each.
+- **100 maps, 1 Red.** Blue trained across 100 maps against the same opponent as the one-map baseline for that seed.
 
-### Training
+### Training runs
 
-- **Completed.** We trained four IPPO-LSTM runs per arm with independent seeds to 19.968M steps. In each matched set, the three Blues started from the same weights. Aggressive was the single Red for Blue seeds 42 and 314. CIA-I was the single Red for seeds 100 and 271. Only Blue learned. Architecture, observations, reward, optimizer and training budget were the same across setups.
-- **One opponent per episode.** In the four-opponent setup, all four Reds got equal exposure and stayed fixed for the episode. The 100-map setup kept the single opponent used in its baseline.
+- **Same settings.** Only Blue learned. All three setups used IPPO-LSTM with the same observations, reward, optimizer and training budget.
+- **Four runs per setup.** Each reached 19.968M steps. For each seed, the three Blues started from the same weights. The single Red was Aggressive for seeds 42 and 314 and CIA-I for seeds 100 and 271.
 - **Full study plan.** Use eight sets of three runs at 49.968M steps per run, with two Blue seeds for each of the four single Reds.
 
 ### Pilot
