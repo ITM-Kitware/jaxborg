@@ -28,6 +28,8 @@ Use these headings. Put the important words first. Aim for one or two sentences 
 | Results | Lead with the difference and comparator. Give completed versus planned independent runs when known. Explain meaningful exclusions and what varies in any interval. Link the selected measurements beside the claim. |
 | Conclusions | State what the finding supports and what remains open for the decision. Put any qualification that changes the meaning of a number beside that number. |
 
+In a study PR, link directly to the study README near the top of the PR description. Add direct links to any protocol, results, or reproduction notes reviewers should read.
+
 ## Check what actually ran
 
 Read the resolved settings and the analyzer. In Jaxborg, check checkpoint and training budget, familiar or held-out layouts, opponents, episode seeds, action selection (sampling or argmax), score and aggregation. Count independently trained policies separately from retries and evaluation episodes. Explain consequential differences before combining scores.
