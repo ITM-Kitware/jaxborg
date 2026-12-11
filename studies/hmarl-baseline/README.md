@@ -28,6 +28,10 @@ See the [recipe documentation](../../recipes/hmarl/README.md) for weight import,
 
 An [earlier matched screen](https://github.com/ITM-Kitware/jaxborg/blob/373378571f91034c5e748e3abd331ebb8a6a7ee7/studies/defender-transfer/benchmark.md#completed-result-job-4112) scored Expert at -89.625 and Meta at -107.625 mean stock Blue return on 16 shared scenarios against stock FSM Red. The [saved result record](https://github.com/ITM-Kitware/jaxborg/blob/373378571f91034c5e748e3abd331ebb8a6a7ee7/studies/defender-transfer/checks/matched-system-20261107/record.json) identifies the producing revision and selected evaluations. The screen's [reconstruction instructions](https://github.com/ITM-Kitware/jaxborg/blob/373378571f91034c5e748e3abd331ebb8a6a7ee7/studies/defender-transfer/benchmark.md#evidence-and-interpretation) use the retained ITM evidence.
 
+![Mean stock Blue return against stock FSM on 16 shared scenarios. H-MARL Expert averaged -89.625 and H-MARL Meta averaged -107.625.](results/stock-fsm-reward.png)
+
+*Each dot shows the published mean for one fixed checkpoint across the same 16 scenarios.*
+
 The recipe sweep is pending. When a run is selected, record the evaluator commit and link the exact JSONL outputs used to report mean team return and CIA resilience for each policy and test opponent.
 
 ### Plot the matched reward difference
@@ -36,7 +40,7 @@ Use one panel per test Red. Pair Expert and Meta episode returns in the JSONL by
 
 Plot one dot per held-out layout. Compute **Expert minus Meta** on each matched episode, then average those differences within the layout. Add a zero reference line and mark the mean across layouts. Positive values favor Expert. Label the number of layouts and matched episodes, and use the same reward scale across opponent panels.
 
-The dots show how the difference between these two fixed checkpoints varies across evaluation layouts. For the earlier stock-FSM screen, use the retained episode records above to plot one paired difference per saved scenario. The published means give an 18-point average gap.
+The dots show how the difference between these two fixed checkpoints varies across evaluation layouts. For the earlier stock-FSM screen, use the retained episode records above to plot one paired difference per saved scenario.
 
 ## Conclusions
 
