@@ -1,5 +1,7 @@
 # AGENTS.md
 
+For study planning, execution, analysis or reporting, follow the [study guide](studies/GUIDE.md).
+
 ## Tests
 
 ```bash
