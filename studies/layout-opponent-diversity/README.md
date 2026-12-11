@@ -2,21 +2,17 @@
 
 ## Abstract
 
-Which helps an IPPO-LSTM defender generalize better in CAGE 4, training on 100 maps or training against four scripted opponents? At 19.968M steps, we compare three training arms on unseen maps and opponents, averaging four training runs per arm.
+This CAGE 4 pilot gives limited support to the hypothesis that training on more maps helps Blue generalize more than training against more opponents. At 20M steps, Blue trained on 100 maps with one opponent scored 18 points higher on average than Blue trained on one map with four opponents on the shared test of unseen maps and opponents. Each approach led in two of the four matched training sets, and which one led varied by learned test opponent.
 
 ## Results
 
-### Average reward at 20M steps
-
-Each arm averages **four independent training runs**. Every Blue played the same **320 episodes** across 20 held-out maps, four test Reds and four episode seeds. Higher stock Blue reward is better.
+At 20M steps, **the 100-map arm scored 18 points higher on average** than the four-opponent arm. Each led in two of the four matched training sets. Both improved on the one-map, one-opponent baseline on average. [Evaluation averages](results/blue-reward-20m.csv)
 
 | What Blue trained on | Mean stock Blue reward |
 | --- | ---: |
 | 1 map, 1 Red | -1,192.5 |
 | 1 map, 4 Reds | -1,153.5 |
 | 100 maps, 1 Red | **-1,135.6** |
-
-Both arms that added variety improved on the baseline on average. The 100-map arm led the four-opponent arm by **18 points**. Each led in two of the four matched training sets. [Evaluation averages](results/blue-reward-20m.csv)
 
 ![Mean Blue reward and the range across four runs for each training arm](results/final-blue-reward.png)
 
@@ -30,17 +26,13 @@ Both arms that added variety improved on the baseline on average. The 100-map ar
 | CIA-I | 100 | -1,200.8 | -1,233.1 | **-1,102.1** |
 | CIA-I | 271 | -1,186.2 | **-1,122.3** | -1,198.6 |
 
-Within each row, the three Blues started from the same weights.
-
 </details>
 
 ### Against frozen learned Reds
 
-Each bar averages the **two original runs per training arm**, with 80 episodes per Blue and test Red on the same 20 maps. The four learned Reds were frozen at 49.92M training steps. [Evaluation averages](results/blue-reward-20m.csv)
+In the exploratory follow-up, the 100-map arm led the four-opponent arm by **57 points** on average across the three one-map test Reds. The four-opponent arm led by **44 points** against the 100-map test Red. [Evaluation averages](results/blue-reward-20m.csv)
 
 ![Mean Blue reward by training arm against four frozen learned Reds](results/blue-reward-by-learned-red.png)
-
-The 100-map arm led the four-opponent arm by **57 points** averaged across the three one-map test Reds. The four-opponent arm led by **44 points** against the 100-map test Red.
 
 ## Methods
 
@@ -54,7 +46,7 @@ All opponents follow fixed rules while Blue learns.
 
 ### Training
 
-- **Completed.** We trained each arm to 19.968M steps with four matched starts. Aggressive was the single Red for Blue seeds 42 and 314. CIA-I was the single Red for seeds 100 and 271. Only Blue learned. Architecture, observations, reward, optimizer and training budget were the same across setups.
+- **Completed.** We trained four IPPO-LSTM runs per arm with independent seeds to 19.968M steps. In each matched set, the three Blues started from the same weights. Aggressive was the single Red for Blue seeds 42 and 314. CIA-I was the single Red for seeds 100 and 271. Only Blue learned. Architecture, observations, reward, optimizer and training budget were the same across setups.
 - **One opponent per episode.** In the four-opponent setup, all four Reds got equal exposure and stayed fixed for the episode. The 100-map setup kept the single opponent used in its baseline.
 - **Full study plan.** Use eight sets of three runs at 49.968M steps per run, with two Blue seeds for each of the four single Reds.
 
@@ -72,8 +64,9 @@ The first six Blues were tested at 9.984M steps on four held-out maps. We resume
 ### Testing
 
 - **20 held-out maps.** Use generated map seeds 47000 through 47020, with seed 47009 excluded before scoring because it could not support the fixed CIA role assignment. Use episode seeds 52000 through 52003 and the same roles for every Blue on each map.
-- **Four test Reds.** Use stock FSM, Impact, CIA-A and a frozen 100-map co-trained Red from training seed 200. The follow-up on the first six Blues added one-map co-trained Reds from training seeds 42, 100 and 200.
-- **Score.** Average stock Blue reward equally across maps, episode seeds and test Reds. Compare the three Blue setups within each set. The wider study also plans to report map 0 separately and use ten episode seeds per map and opponent.
+- **Main test.** Each Blue played the same 320 episodes, covering 20 maps, four episode seeds and four test Reds. The Reds were stock FSM, Impact, CIA-A and a frozen 100-map co-trained Red from training seed 200.
+- **Learned Red follow-up.** The first two runs per arm played three additional Reds co-trained on one map with seeds 42, 100 and 200. The plot includes those Reds and the 100-map Red, all frozen at 49.92M training steps. Each Blue played 80 episodes per test Red on the same 20 maps.
+- **Score.** Higher stock Blue reward is better. Average each Blue's reward equally across test cases, then average the four Blue runs per arm for the main result. The follow-up averages the two original runs per arm separately for each test Red. The wider study also plans to report map 0 separately and use ten episode seeds per map and opponent.
 
 ## Background and motivation
 
@@ -90,4 +83,4 @@ The Cross-Environment Cooperation paper compared training across many environmen
 
 ## Conclusions
 
-This pilot gives a slight edge to more maps on average. How often either setup wins when Blue is trained again remains uncertain with two training seeds per single Red.
+Whether the edge for more maps holds with more training seeds, different opponent mixes or opponents that learn during training remains open.
