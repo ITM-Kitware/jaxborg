@@ -180,10 +180,7 @@ def test_resume_retries_failed_and_missing_suites_and_preserves_successes(tmp_pa
     script.touch()
     names = ["cross-seed", "cross-play", "checkpoint-reds", "final-reds"]
     recipe = _recipe(
-        [
-            {"name": name, "script": str(script), "args": ["--name", name, "--recipe", "{recipe}"]}
-            for name in names
-        ]
+        [{"name": name, "script": str(script), "args": ["--name", name, "--recipe", "{recipe}"]} for name in names]
     )
     calls = []
 
@@ -223,7 +220,9 @@ def test_resume_retries_failed_and_missing_suites_and_preserves_successes(tmp_pa
     assert calls == []
 
 
-@pytest.mark.parametrize("change", ["recipe", "command", "platform", "model", "running", "failed", "nonzero", "corrupt"])
+@pytest.mark.parametrize(
+    "change", ["recipe", "command", "platform", "model", "running", "failed", "nonzero", "corrupt"]
+)
 def test_resume_does_not_skip_changed_or_unfinished_jobs(tmp_path, monkeypatch, change):
     monkeypatch.setenv("JAX_PLATFORMS", "cuda")
     nonces = iter((1, 2))
@@ -290,6 +289,8 @@ def test_evaluation_override_is_archived_and_forwarded_to_children(tmp_path):
     original_sidecar = model.with_name("recipe_run.yaml")
     before = original_sidecar.read_bytes()
     recipe = load("cotraining")
+    recipe["eval"]["topology_generation"]["count"] = 7
+    recipe["eval"]["cross_play"]["max_checkpoints"] = 3
     recipe["run"] = {"seed": 42, "train_run_id": "original-run"}
     calls = []
     manifest_path = run_configured_evaluations_after_training(
@@ -300,7 +301,7 @@ def test_evaluation_override_is_archived_and_forwarded_to_children(tmp_path):
     )
     effective = manifest_path.with_suffix(".yaml")
     saved = yaml.safe_load(effective.read_text())
-    assert saved["eval"]["topology_generation"]["count"] == 10
+    assert saved["eval"]["topology_generation"]["count"] == 7
     assert saved["eval"]["cross_play"]["max_checkpoints"] == 3
     assert saved["run"]["train_run_id"] == "original-run"
     assert json.loads(manifest_path.read_text())["recipe"] == str(effective)
