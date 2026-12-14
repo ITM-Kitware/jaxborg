@@ -3,3 +3,4 @@
 Browse each study's README for its question, methods, and findings. See the [study guide](GUIDE.md) for creating or reproducing a study.
 
 - [H-MARL defender baselines](hmarl-baseline/README.md)
+- [Population-based training and environment diversity](population-based-training/README.md)
