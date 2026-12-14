@@ -16,4 +16,4 @@ Before reporting the near-50M aligned versus unaligned contrast, check the selec
 
 ## Rebuild the figures
 
-Run `python ../plot_alignment.py` in this directory with Pillow and Arial installed. The script reads the included CSV and writes the figures under `results/`. Both scores are higher closer to zero.
+Run `python ../plot_alignment.py` in this directory with Pillow and Arial installed. The script reads both alignment CSVs and writes each study’s figures under `results/`. Both scores are higher closer to zero.

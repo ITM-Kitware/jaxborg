@@ -5,7 +5,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 root = Path(__file__).parent
-for study, csv_name in [("cotraining", "confidentiality-shared-reds")]:
+for study, csv_name in [("blue-only", "matched-scripted-reds"), ("cotraining", "confidentiality-shared-reds")]:
     p = root / f"operational-alignment-{study}"
     with (p / "results" / f"{csv_name}.csv").open(encoding="utf-8") as source:
         rows = list(csv.DictReader(source))
