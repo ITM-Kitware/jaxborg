@@ -1,12 +1,14 @@
-# JAX PBT: opponent percentages are sampled per episode.
+# JAX PBT: stratified 50/50 primary slots, supplement only Red's shortfall.
 meta:
   name: cotraining_lstm_unaligned_pbt_5050
   source: cotraining_lstm_unaligned
   added: '2026-12-07'
-  notes: 'Unaligned PBT: 50% learned Red / 50% FSM per episode. Both teams learn; Red updates only on learned-opponent
-    episodes. No CIA shaping or targeted CIA opponents during training. Matches the current 70M control budget
-    (69.984M realized), 450-feature observations and PPO settings. Evaluate all seven Blue checkpoints against
-    other-seed non-diverse non-PBT Reds.'
+  notes: 'Unaligned PBT: Blue uses 48 learned-Red / 48 FSM slots with stable opponent classes across resets.
+    Both teams update every rollout; Red reuses the 48 primary learned games plus 48 supplemental games.
+    No CIA shaping or targeted
+    CIA opponents during training. Matches the current control PPO settings and 450-feature observations.
+    The 70M requested Blue-step budget realizes 69.984M primary steps plus 34.992M supplemental steps
+    (104.976M total simulated steps). Evaluate all seven Blue checkpoints against other-seed non-diverse non-PBT Reds.'
 algorithm: ippo
 cage4_enhanced_obs: true
 mlflow:
@@ -59,7 +61,7 @@ train:
   alignment_reward_type: bonus
   opponent_population:
     enabled: true
-    preserve_red_batch_size: false
+    preserve_red_batch_size: true
     blue:
     - opponent: cotrained
       percentage: 50
