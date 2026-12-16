@@ -111,19 +111,19 @@ def run_benchmark(args: argparse.Namespace) -> dict:
     from jaxborg.opponent_population import OpponentPopulationSettings
     from jaxborg.policies import policy_from_arch
     from jaxborg.recipe import load as load_recipe
-    from jaxborg.recipe import project_team_configs, team_recipe, training_teams
+    from jaxborg.recipe import project_jax, team_recipe, training_teams
     from scripts.train.algorithms import ippo_jax_joint as trainer
 
     recipe = load_recipe(args.recipe)
     teams = training_teams(recipe)
-    if set(teams) != {"blue", "red"}:
-        raise ValueError("benchmark requires a recipe training both Blue and Red")
     population = OpponentPopulationSettings.from_config(recipe.get("train", {}).get("opponent_population"))
     if population is None or not population.mixed:
         raise ValueError("benchmark requires an enabled population containing scripted opponents")
 
     setup_start = time.perf_counter()
-    configs = project_team_configs(recipe, "jax")
+    # Match the training launcher: scripted Blue-only runs still need an
+    # inert Red runtime/configuration, although only Blue has a PPO updater.
+    configs = {team: project_jax(recipe, team=team) for team in ("blue", "red")}
     for config in configs.values():
         config["SEED"] = args.seed
         config["NUM_ENVS"] = args.num_envs
@@ -136,7 +136,7 @@ def run_benchmark(args: argparse.Namespace) -> dict:
             team_recipe(recipe, team)["arch"],
             action_dim=BLUE_ALLOW_TRAFFIC_END if team == "blue" else RED_POLICY_ACTION_DIM,
         )
-        for team in teams
+        for team in ("blue", "red")
     }
     production_population = trainer.PopulationCC4Env
     if args.mode == "reference":
@@ -150,7 +150,7 @@ def run_benchmark(args: argparse.Namespace) -> dict:
 
     rng, init_key = jax.random.split(jax.random.PRNGKey(args.seed + 1))
     train_states = init_states(init_key)
-    norm_states = {team: trainer.initial_reward_norm_state(configs[team]["NUM_ENVS"]) for team in teams}
+    norm_states = {team: trainer.initial_reward_norm_state(configs[team]["NUM_ENVS"]) for team in configs}
     adaptive_settings = AdaptiveUpdateSettings.from_config(configs["blue"].get("ADAPTIVE_UPDATES"))
     adaptive_state = initial_adaptive_update_state(adaptive_settings) if adaptive_settings is not None else None
     jax.block_until_ready((train_states, env_state, obs, rng, norm_states, adaptive_state))
@@ -159,7 +159,7 @@ def run_benchmark(args: argparse.Namespace) -> dict:
     num_envs = int(configs["blue"]["NUM_ENVS"])
     num_steps = int(configs["blue"]["NUM_STEPS"])
     steps_per_update = num_envs * num_steps
-    simulation_steps_per_update = steps_per_update * (2 if population.preserve_red_batch_size else 1)
+    simulation_steps_per_update = int(env_state.opponent_id.shape[0]) * num_steps
     print(
         f"mode={args.mode} recipe={recipe['meta']['name']} devices={jax.devices()} "
         f"envs={num_envs} steps={num_steps} updates={args.updates} setup={setup_seconds:.3f}s",
@@ -175,7 +175,7 @@ def run_benchmark(args: argparse.Namespace) -> dict:
         jax.block_until_ready(result)
         elapsed = time.perf_counter() - start
         update_seconds.append(elapsed)
-        train_states, env_state, obs, rng, norm_states, _ = result[:6]
+        train_states, env_state, obs, rng, norm_states, metrics = result[:6]
         if adaptive_state is not None:
             adaptive_state = result[6]
         print(
@@ -199,6 +199,11 @@ def run_benchmark(args: argparse.Namespace) -> dict:
         "updates": args.updates,
         "steps_per_update": steps_per_update,
         "simulation_steps_per_update": simulation_steps_per_update,
+        "last_update_metrics": {
+            **{f"{team}.total_loss": float(metrics[team]["total_loss"]) for team in teams},
+            "red.usable_env_steps": float(metrics["red"]["usable_env_steps"]),
+            "supplemental_env_steps": int(metrics["population"]["supplemental_env_steps"]),
+        },
         "setup_seconds": setup_seconds,
         "update_seconds": update_seconds,
         "cold_update_seconds": update_seconds[0],

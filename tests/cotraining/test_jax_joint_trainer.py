@@ -1425,6 +1425,32 @@ def test_blue_only_population_updates_blue_and_freezes_red(tiny_joint, monkeypat
     assert metrics["blue"]["raw_rollout_return"] == 20
 
 
+def test_population_benchmark_supports_blue_only_runtime(tiny_joint, monkeypatch):
+    from jaxborg import policies
+    from jaxborg import recipe as recipes
+    from scripts.dev import benchmark_population as benchmark
+
+    networks, configs = tiny_joint
+    recipe = {
+        "meta": {"name": "tiny_blue_benchmark"},
+        "train": {"teams": "blue", "opponent_population": _population_test_config(learned=0)},
+    }
+    for cfg in configs.values():
+        cfg.update(SCRIPTED_RED="fsm", OPPONENT_POPULATION=recipe["train"]["opponent_population"])
+    monkeypatch.setattr(recipes, "load", lambda _: recipe)
+    monkeypatch.setattr(recipes, "project_jax", lambda _, *, team: dict(configs[team]))
+    monkeypatch.setattr(recipes, "team_recipe", lambda _, team: {"arch": team})
+    monkeypatch.setattr(policies, "policy_from_arch", lambda arch, **kw: networks[arch])
+    monkeypatch.setattr(joint, "PopulationCC4Env", lambda variant, settings, **kw: _TinyPopulationEnv(settings))
+    result = benchmark.run_benchmark(
+        SimpleNamespace(recipe="tiny_blue_benchmark", seed=42, num_envs=4, num_steps=2, updates=2, mode="optimized")
+    )
+    assert result["simulation_steps_per_update"] == result["steps_per_update"] == 8
+    assert result["last_update_metrics"]["red.usable_env_steps"] == 0
+    assert result["last_update_metrics"]["supplemental_env_steps"] == 0
+    assert np.isfinite(result["last_update_metrics"]["blue.total_loss"])
+
+
 @pytest.mark.parametrize("red_mode", ["zero_sum", "damage"])
 @pytest.mark.parametrize("normalize", [False, True])
 @pytest.mark.parametrize("preserve", [False, True])
