@@ -54,7 +54,7 @@ train:
     target: C
     # Reuse the matching unaligned FSM run: same seed, architecture and training topology bank.
     reference_opponent: fsm
-    reference_manifest: null  # Supply --reference-manifest for this run.
+    reference_manifest: ../../../../jaxborg-blue-only-alignment/references/fsm/blue_lstm_unaligned_seed{seed}.yaml
     # Allowed drop in mean default episode return: floor = saved unaligned R0 - delta.
     # Set 5.0 for a five-point tolerance; this is not a percentage.
     delta: 25.0
