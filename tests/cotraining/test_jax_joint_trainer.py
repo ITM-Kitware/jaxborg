@@ -111,9 +111,10 @@ class _TinyPopulationState:
 class _TinyPopulationEnv(_TinyJointEnv):
     """Fixed test matchups with separately controllable scripted returns."""
 
-    def __init__(self, settings, *, scripted_return=10.0, learned_return=1.0):
+    def __init__(self, settings, *, primary_envs=4, scripted_return=10.0, learned_return=1.0):
         super().__init__(blue_obs_dim=4, red_obs_dim=6, blue_actions=3, red_actions=5)
         self.settings = settings
+        self.primary_envs = primary_envs
         self.scripted_return = scripted_return
         self.learned_return = learned_return
 
@@ -121,12 +122,14 @@ class _TinyPopulationEnv(_TinyJointEnv):
         del topology_key
         _, inner = jax.vmap(super().reset)(keys)
         count = len(keys)
-        primary = count // 2 if self.settings.preserve_red_batch_size else count
-        # Mixed batches alternate learned / scripted, independent of their
-        # rewards. Endpoints are pure, and the supplemental half is learned.
+        primary = self.primary_envs if self.settings.preserve_red_batch_size else count
+        # Preserve mode uses the production layout; legacy mixed batches
+        # alternate learned/scripted, independent of their rewards.
         ids = jnp.arange(count) % 2
         if self.settings.percentages[0] == 0:
             ids = jnp.ones(count, dtype=jnp.int32)
+        if self.settings.preserve_red_batch_size:
+            ids = (jnp.arange(count) >= self.settings.primary_learned_envs(primary)).astype(jnp.int32)
         ids = jnp.where(jnp.arange(count) >= primary, 0, ids)
         state = _TinyPopulationState(inner.state, ids)
         return jax.vmap(self._obs)(state), state
@@ -571,8 +574,8 @@ def test_adaptive_training_loop_preserves_schedule_and_logs_decisions(
     if population_mode is not None:
         assert rows[-1]["population.mixed_blue_return"] == 2
         assert rows[-1]["population.fsm.observed_percentage"] == 50
-        assert rows[-1]["population.supplemental_env_steps_total"] == (48 if population_mode else 0)
-        assert rows[-1]["population.simulation_env_steps_total"] == (96 if population_mode else 48)
+        assert rows[-1]["population.supplemental_env_steps_total"] == (24 if population_mode else 0)
+        assert rows[-1]["population.simulation_env_steps_total"] == (72 if population_mode else 48)
         assert rows[-1]["team.red.usable_env_steps"] == (8 if population_mode else 4)
         assert logged[-2]["population.mixed_blue_return"] == 2
         assert sidecars[-1][0]["train"]["opponent_population"] == population
@@ -1343,7 +1346,7 @@ def test_joint_training_uses_selected_shaping_and_reports_both(tiny_joint, monke
             assert bool(red["forced_update"]) == (index == 1)
 
 
-def _population_test_config(*, preserve=False, learned=75):
+def _population_test_config(*, preserve=False, learned=50):
     return {
         "enabled": True,
         "preserve_red_batch_size": preserve,
@@ -1356,7 +1359,7 @@ def _population_update(
     monkeypatch,
     *,
     preserve=False,
-    learned=75,
+    learned=50,
     scripted_return=10.0,
     learned_return=1.0,
     architecture="feedforward",
@@ -1391,7 +1394,7 @@ def _population_update(
         joint,
         "PopulationCC4Env",
         lambda variant, settings, **kw: _TinyPopulationEnv(
-            settings, scripted_return=scripted_return, learned_return=learned_return
+            settings, primary_envs=kw["primary_envs"], scripted_return=scripted_return, learned_return=learned_return
         ),
     )
     _, obs, env_state, initialize, update = joint.make_joint_train(configs, networks, trainable_teams=trainable_teams)
@@ -1506,7 +1509,7 @@ def test_population_undefined_scripted_cia_does_not_contaminate_learned_red(tiny
     assert red["reward_cia"] == 0
 
 
-@pytest.mark.parametrize("architecture", ["feedforward", "lstm"])
+@pytest.mark.parametrize("architecture", ["feedforward", "lstm", "mappo"])
 @pytest.mark.parametrize("preserve", [False, True])
 def test_population_updates_both_teams_with_correct_batch_membership(tiny_joint, monkeypatch, architecture, preserve):
     before, result = _population_update(tiny_joint, monkeypatch, architecture=architecture, preserve=preserve)
@@ -1524,13 +1527,53 @@ def test_population_updates_both_teams_with_correct_batch_membership(tiny_joint,
     assert metrics["red"]["usable_env_steps"] == (8 if preserve else 4)
     assert norms["blue"].count == pytest.approx(8.0001)
     assert norms["red"].count == pytest.approx((8 if preserve else 4) + 0.0001)
-    assert metrics["population"]["supplemental_env_steps"] == (8 if preserve else 0)
-    assert metrics["population"]["simulation_env_steps"] == (16 if preserve else 8)
+    assert metrics["population"]["supplemental_env_steps"] == (4 if preserve else 0)
+    assert metrics["population"]["simulation_env_steps"] == (12 if preserve else 8)
     assert metrics["population"]["fsm.observed_percentage"] == 50
     assert metrics["population"]["fsm.episodes"] == 2
     assert metrics["population"]["fsm.blue_return"] == 20
     assert metrics["population"]["cotrained.blue_return"] == 2
     assert metrics["population"]["mixed_blue_return"] == 11
+
+
+@pytest.mark.parametrize("architecture", ["feedforward", "lstm", "mappo"])
+def test_preserved_red_reuses_unique_primary_and_supplemental_sequences(tiny_joint, monkeypatch, architecture):
+    original_reset = _TinyPopulationEnv.reset_batch
+    original_updater = joint._make_team_updater
+    for team, cfg in tiny_joint[1].items():
+        cfg["TEST_TEAM"] = team
+
+    def tagged_reset(self, keys, topology_key):
+        _, state = original_reset(self, keys, topology_key)
+        state = state.replace(state=state.state.replace(time=jnp.arange(len(keys), dtype=jnp.int32) * 10))
+        return jax.vmap(self._obs)(state), state
+
+    def checked_updater(network, config):
+        updater = original_updater(network, config)
+        indices = np.array([0, 1, 2, 3] if config["TEST_TEAM"] == "blue" else [0, 1, 4, 5])
+
+        def check(traj, carry):
+            # Each physical game has a distinct observation tag, retained at
+            # both timesteps. This catches duplicated, omitted, or interleaved
+            # sequences even when all rewards and activity masks are equal.
+            np.testing.assert_allclose(traj.obs[:, :, 0, 0], indices[None, :] + np.array([[0], [0.1]]), atol=1e-6)
+            np.testing.assert_array_equal(traj.critic_mask, 1)
+            if config["TEST_TEAM"] == "red":
+                np.testing.assert_array_equal(traj.sample_mask, 1)
+            if carry is not None:
+                assert all(leaf.shape[0] == 4 for leaf in jax.tree.leaves(carry))
+
+        def update(state, traj, last_value, rng, init_carry=None):
+            jax.debug.callback(check, traj, init_carry)
+            return updater(state, traj, last_value, rng, init_carry=init_carry)
+
+        return update
+
+    monkeypatch.setattr(_TinyPopulationEnv, "reset_batch", tagged_reset)
+    monkeypatch.setattr(joint, "_make_team_updater", checked_updater)
+    _, result = _population_update(tiny_joint, monkeypatch, preserve=True, architecture=architecture)
+    assert result[1].opponent_id.shape == (6,)
+    assert result[5]["red"]["usable_env_steps"] == 8
 
 
 @pytest.mark.parametrize("architecture", ["feedforward", "lstm"])
