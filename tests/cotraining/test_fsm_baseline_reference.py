@@ -108,6 +108,30 @@ def test_fsm_reference_rejects_changed_measurement(fsm_baseline, tamper):
         )
 
 
+def test_frozen_reference_survives_directory_move_with_compatibility_symlink(fsm_baseline):
+    recipe, baseline, _, metrics, topology = fsm_baseline
+    path, _ = reference.write_fsm_baseline_manifest(recipe, baseline, 42)
+    original_identity = reference.sha256_file(path)
+    original_dir = baseline.parent
+    moved_dir = original_dir.with_name(original_dir.name + "_moved")
+    original_dir.rename(moved_dir)
+    original_dir.symlink_to(moved_dir, target_is_directory=True)
+
+    kwargs = dict(
+        variant=train_variant(recipe),
+        topology_bank=[topology],
+        blue_arch=team_recipe(recipe, "blue")["arch"],
+        reference_opponent="fsm",
+    )
+    _, _, r0, identity = reference.load_reference_manifest(path, **kwargs)
+    assert r0 == -50
+    assert identity == original_identity
+
+    metrics.write_text(metrics.read_text() + "\n")
+    with pytest.raises(ValueError, match="metrics hash differs"):
+        reference.load_reference_manifest(path, **kwargs)
+
+
 def test_fsm_reference_rejects_cotraining_and_calibration_subset():
     recipe = load("blue_mappo_alignment_constraint_adaptive_c")
     recipe["train"]["alignment_constraint"]["calibration_topology_count"] = 1

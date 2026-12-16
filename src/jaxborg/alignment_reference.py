@@ -101,7 +101,11 @@ def load_reference_manifest(
         if sha256_file(metrics_path) != source.get("sha256"):
             raise ValueError("Saved baseline metrics hash differs")
         measurement = final_training_measurement(metrics_path, source["total_steps"], source["num_envs"])
-        if measurement != source or r0 != measurement["value"]:
+        # A compatibility symlink may redirect a frozen manifest after moving
+        # its experiment directory. Compare canonical paths while retaining
+        # every content hash and the original manifest identity.
+        expected_measurement = {**source, "path": str(metrics_path.resolve())}
+        if measurement != expected_measurement or r0 != measurement["value"]:
             raise ValueError("Saved baseline score differs from the recorded training measurement")
         sidecar = read_sidecar(Path(baseline["path"]))
         if sidecar.get("run", {}).get("seed") != baseline.get("seed"):
