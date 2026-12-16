@@ -595,10 +595,17 @@ def make_joint_train(
     # cotrained population, including when preservation was requested.
     population = population if population is not None and population.mixed else None
     preserve_red_batch = population is not None and population.preserve_red_batch_size
-    rollout_envs = num_envs * (2 if preserve_red_batch else 1)
+    rollout_envs = num_envs + (population.supplemental_envs(num_envs) if population is not None else 0)
+    # Reuse learned primary games, then fill the shortfall with supplemental
+    # games. Stable slot identities keep each gathered LSTM sequence intact.
+    red_indices = (
+        jnp.concatenate((jnp.arange(population.primary_learned_envs(num_envs)), jnp.arange(num_envs, rollout_envs)))
+        if preserve_red_batch
+        else slice(0, num_envs)
+    )
     team_slices = {
         "blue": slice(0, num_envs),
-        "red": slice(num_envs, rollout_envs) if preserve_red_batch else slice(0, num_envs),
+        "red": red_indices,
     }
     topology_bank = tuple(base.get("TOPOLOGY_BANK") or ())
     if topology_bank:
@@ -625,7 +632,9 @@ def make_joint_train(
         raise ValueError("both teams must share ADAPTIVE_UPDATES")
 
     env_factory = (
-        make_joint_jax_env if population is None else lambda variant, **kw: PopulationCC4Env(variant, population, **kw)
+        make_joint_jax_env
+        if population is None
+        else lambda variant, **kw: PopulationCC4Env(variant, population, primary_envs=num_envs, **kw)
     )
     if scripted_red is not None and population is None:
         from jaxborg.blue_only_env import BlueOnlyCC4Env
