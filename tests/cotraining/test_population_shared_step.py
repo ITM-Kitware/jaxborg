@@ -83,15 +83,16 @@ def test_population_shared_simulator_matches_native_dispatch_through_reset(red_r
             cage4_enhanced_obs=True,
         ),
         OpponentPopulationSettings((20, 20, 20, 20, 20), preserve_red_batch_size=preserve),
+        primary_envs=5,
         training_mode=True,
         reward_config=RewardConfig("shaping", 3.0, (1.0, 0.0, 0.0)),
     )
-    batch_size = 10 if preserve else 5
+    batch_size = 9 if preserve else 5
     keys = jax.random.split(jax.random.PRNGKey(71), batch_size)
     _, initial = env.reset_batch(keys, jax.random.PRNGKey(72))
     opponents = jnp.arange(5, dtype=jnp.int32)
     if preserve:
-        opponents = jnp.concatenate((opponents, jnp.zeros(5, jnp.int32)))
+        opponents = jnp.concatenate((opponents, jnp.zeros(4, jnp.int32)))
     # A cumulative server-session count greater than one exposes accidental
     # application of learned Red's session-0 rule to scripted opponents.
     initial = initial.replace(

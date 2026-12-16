@@ -114,8 +114,10 @@ def cheap_native_envs(monkeypatch):
     return module
 
 
-def _env(percentages=(75, 25, 0, 0, 0), preserve=False):
-    return PopulationCC4Env(GameVariant("population_test"), OpponentPopulationSettings(percentages, preserve))
+def _env(percentages=(75, 25, 0, 0, 0), preserve=False, primary_envs=16):
+    return PopulationCC4Env(
+        GameVariant("population_test"), OpponentPopulationSettings(percentages, preserve), primary_envs=primary_envs
+    )
 
 
 def test_hmarl_and_cia_population_routes_each_script_and_keeps_episode_identity(cheap_native_envs):
@@ -211,7 +213,7 @@ def test_population_reset_applies_only_scripted_reset_knowledge(cheap_native_env
 @pytest.mark.parametrize("preserve", [False, True])
 def test_population_identity_changes_only_on_reset_and_auxiliary_stays_learned(cheap_native_envs, preserve):
     env = _env((50, 50, 0, 0, 0), preserve)
-    count = 32 if preserve else 16
+    count = 24 if preserve else 16
     keys = jax.random.split(jax.random.PRNGKey(6), count)
     _, original = env.reset_batch(keys, jax.random.PRNGKey(7))
     actions = {"blue_0": jnp.zeros(count, jnp.int32), "red_0": jnp.zeros(count, jnp.int32)}
@@ -220,12 +222,16 @@ def test_population_identity_changes_only_on_reset_and_auxiliary_stays_learned(c
     np.testing.assert_array_equal(next_state.opponent_id, original.opponent_id)
     _, reset, _, dones, _ = env.step_batch(keys, next_state, actions, jax.random.PRNGKey(9))
     assert np.all(dones["__all__"])
-    assert np.any(np.asarray(reset.opponent_id[:16]) != np.asarray(original.opponent_id[:16]))
+    if preserve:
+        np.testing.assert_array_equal(reset.opponent_id, original.opponent_id)
+        np.testing.assert_array_equal(original.opponent_id[:16], [0] * 8 + [1] * 8)
+    else:
+        assert np.any(np.asarray(reset.opponent_id[:16]) != np.asarray(original.opponent_id[:16]))
     assert len(set(np.asarray(reset.const[:16]))) == 16
     if preserve:
         np.testing.assert_array_equal(original.opponent_id[16:], 0)
         np.testing.assert_array_equal(reset.opponent_id[16:], 0)
-        assert len(set(np.asarray(reset.const[16:]))) == 16
+        assert len(set(np.asarray(reset.const[16:]))) == 8
 
 
 def test_population_partial_reset_leaves_live_games_untouched(cheap_native_envs):
@@ -240,6 +246,38 @@ def test_population_partial_reset_leaves_live_games_untouched(cheap_native_envs)
     np.testing.assert_array_equal(after.state.time, [1, 0, 1, 0])
     np.testing.assert_array_equal(after.opponent_id[::2], states.opponent_id[::2])
     np.testing.assert_array_equal(after.const[::2], states.const[::2])
+
+
+@pytest.mark.parametrize("resample_topologies", [False, True])
+@pytest.mark.parametrize("learned_count", [0, 4, 8, 12])
+def test_preserved_quota_survives_asynchronous_resets(cheap_native_envs, resample_topologies, learned_count):
+    learned = learned_count * 100 / 16
+    env = _env((learned, (100 - learned) / 2, (100 - learned) / 2, 0, 0), True)
+    count = 32 - learned_count
+    keys = jax.random.split(jax.random.PRNGKey(31), count)
+    _, states = env.reset_batch(keys, jax.random.PRNGKey(32))
+    expected_learned = np.array([True] * learned_count + [False] * (16 - learned_count) + [True] * (16 - learned_count))
+    np.testing.assert_array_equal(states.opponent_id == 0, expected_learned)
+    np.testing.assert_array_equal(states.supplemental, np.arange(count) >= 16)
+    # Stagger terminations so only alternate slots reset at each step.
+    states = states.replace(state=states.state.replace(time=jnp.arange(count) % 2))
+    actions = {name: jnp.zeros(count, jnp.int32) for name in (*env.blue_agents, *env.red_agents)}
+    for index in range(4):
+        before = states
+        _, states, _, dones, _ = env.step_batch(
+            keys, states, actions, jax.random.PRNGKey(33 + index) if resample_topologies else None
+        )
+        np.testing.assert_array_equal(states.opponent_id == 0, expected_learned)
+        assert np.count_nonzero(np.asarray(states.opponent_id) == 0) == 16
+        live = ~np.asarray(dones["__all__"])
+        np.testing.assert_array_equal(states.opponent_id[live], before.opponent_id[live])
+        np.testing.assert_array_equal(states.const[live], before.const[live])
+
+
+def test_preserved_batch_rejects_wrong_allocation(cheap_native_envs):
+    env = _env((50, 50, 0, 0, 0), True)
+    with pytest.raises(ValueError, match="shortfall"):
+        env.reset_batch(jax.random.split(jax.random.PRNGKey(1), 32), jax.random.PRNGKey(2))
 
 
 def test_population_batch_traces_one_shared_simulator_step(cheap_native_envs, monkeypatch):
@@ -321,13 +359,14 @@ def test_production_population_batched_scan_traces_preserved_batches_and_reset(e
     env = PopulationCC4Env(
         GameVariant("trace_preserved_population", num_steps=2, cage4_enhanced_obs=enhanced),
         OpponentPopulationSettings((75, 25, 0, 0, 0), preserve_red_batch_size=True),
+        primary_envs=4,
         training_mode=True,
     )
-    keys = jax.random.split(jax.random.PRNGKey(15), 4)
+    keys = jax.random.split(jax.random.PRNGKey(15), 5)
     _, state = jax.eval_shape(env.reset_batch, keys, jax.random.PRNGKey(16))
-    actions = {name: jnp.zeros(4, jnp.int32) for name in env.agents}
+    actions = {name: jnp.zeros(5, jnp.int32) for name in env.agents}
     obs, state, _, dones, _ = jax.eval_shape(env.step_batch, keys, state, actions, jax.random.PRNGKey(17))
-    assert obs["blue_0"].shape == (4, 450 if enhanced else 210)
+    assert obs["blue_0"].shape == (5, 450 if enhanced else 210)
     assert (state.state.blue_ioc_memory is not None) is enhanced
-    assert state.opponent_id.shape == (4,)
-    assert dones["__all__"].shape == (4,)
+    assert state.opponent_id.shape == (5,)
+    assert dones["__all__"].shape == (5,)
