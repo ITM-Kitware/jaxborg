@@ -161,3 +161,28 @@ def test_hmarl_and_cia_scripted_mix_has_no_learned_red_and_equal_alternatives():
     assert np.mean(samples == 1) == pytest.approx(0.5, abs=0.02)
     for opponent_id in range(2, 8):
         assert np.mean(samples == opponent_id) == pytest.approx(1 / 12, abs=0.015)
+
+
+@pytest.mark.parametrize("family", ["mappo", "ippo"])
+@pytest.mark.parametrize("diversity,count", [("", 1), ("_env_diversity", 100)])
+def test_blue_even_population_matches_5050_controls(family, diversity, count):
+    name = f"blue_{family}{diversity}_unaligned_pbt_even"
+    recipe = load(name)
+    assert recipe["meta"]["name"] == name
+    assert recipe["train"]["teams"] == "blue"
+    assert recipe["train"]["topology_generation"]["count"] == count
+    settings = OpponentPopulationSettings.from_config(recipe["train"]["opponent_population"])
+    assert settings.percentages == pytest.approx((0,) + (100 / 7,) * 7)
+
+    # Every training opponent also faces Blue at each saved checkpoint.
+    opponents = [entry["opponent"] for entry in recipe["train"]["opponent_population"]["blue"]]
+    assert sorted(recipe["eval"]["checkpoint_scripted_reds"]["reds"]) == sorted(opponents)
+
+    # Feedforward IPPO has a 50/50 control only for the single training topology.
+    control = load(f"blue_{family}_unaligned_pbt_5050")
+    control["train"]["topology_generation"]["count"] = count
+    control["eval"]["checkpoint_scripted_reds"]["reds"].extend(["aggressive", "stealthy", "impact"])
+    for entry in control["train"]["opponent_population"]["blue"]:
+        entry["percentage"] = 100 / 7
+    for key in ("algorithm", "cage4_enhanced_obs", "core", "arch", "train", "jax", "mlflow", "eval"):
+        assert recipe[key] == control[key]
