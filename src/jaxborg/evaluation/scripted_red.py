@@ -20,14 +20,13 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from statistics import mean, stdev
-from typing import Any
+from typing import Any, ClassVar
 
-from jaxborg.blue_observation_contract import enhanced_obs_enabled, enhanced_obs_version
+from jaxborg.scenarios.cc4.game_variant import GameVariant
 from jaxborg.scenarios.cc4.hmarl_reds import HMARL_REDS
 
 DEFAULT_SCRIPTED_REDS = ("fsm", "cia_c", "cia_i", "cia_a")
 SUPPORTED_SCRIPTED_REDS = (*DEFAULT_SCRIPTED_REDS, *HMARL_REDS[1:])
-_SUPPORTED_SCRIPTED_REDS = frozenset(SUPPORTED_SCRIPTED_REDS)
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _EVAL_NAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 
@@ -81,17 +80,17 @@ def parse_seeds(value: str | int | Sequence[int]) -> tuple[int, ...]:
     return tuple(sorted(seeds))
 
 
-def _normalise_reds(value: str | Sequence[str]) -> tuple[str, ...]:
+def _normalise_reds(value: str | Sequence[str], supported=SUPPORTED_SCRIPTED_REDS) -> tuple[str, ...]:
     reds = (value,) if isinstance(value, str) else tuple(value)
     if not reds:
         raise ValueError("eval.scripted_red.reds must contain at least one Red agent")
     if any(not isinstance(red, str) for red in reds):
         raise ValueError("eval.scripted_red.reds must be a string list")
-    unknown = set(reds) - _SUPPORTED_SCRIPTED_REDS
+    unknown = set(reds).difference(supported)
     if unknown:
         raise ValueError(
             "eval.scripted_red.reds contains unsupported agents "
-            f"{sorted(unknown)}; expected a subset of {list(SUPPORTED_SCRIPTED_REDS)}"
+            f"{sorted(unknown)}; expected a subset of {list(supported)}"
         )
     if len(set(reds)) != len(reds):
         raise ValueError("eval.scripted_red.reds must not contain duplicates")
@@ -102,6 +101,8 @@ def _normalise_reds(value: str | Sequence[str]) -> tuple[str, ...]:
 class ScriptedRedEvalSettings:
     """Validated ``eval.scripted_red`` recipe settings."""
 
+    suite: ClassVar[str] = "scripted_red"
+    supported_reds: ClassVar[tuple[str, ...]] = SUPPORTED_SCRIPTED_REDS
     after_training: bool = False
     reds: tuple[str, ...] = DEFAULT_SCRIPTED_REDS
     seeds: tuple[int, ...] = tuple(range(1000, 1010))
@@ -112,7 +113,7 @@ class ScriptedRedEvalSettings:
     def __post_init__(self) -> None:
         if not isinstance(self.after_training, bool):
             raise ValueError("eval.scripted_red.after_training must be a boolean")
-        _normalise_reds(self.reds)
+        _normalise_reds(self.reds, self.supported_reds)
         parse_seeds(self.seeds)
         if isinstance(self.episodes_per_seed, bool) or not isinstance(self.episodes_per_seed, int):
             raise ValueError("eval.scripted_red.episodes_per_seed must be an integer")
@@ -124,6 +125,17 @@ class ScriptedRedEvalSettings:
             raise ValueError("eval.scripted_red.workers must be positive")
         if not isinstance(self.deterministic, bool):
             raise ValueError("eval.scripted_red.deterministic must be a boolean")
+
+    def variant_for(self, base: GameVariant, red: str) -> GameVariant:
+        from jaxborg.scenarios.cc4.game_variants import variant_for_red
+
+        return variant_for_red(
+            red,
+            resilience_roles=base.resilience_roles and base.cia_host_penalty_cap is not None,
+            cage4_enhanced_obs=base.cage4_enhanced_obs,
+            blue_observation_version=base.blue_observation_version,
+            cia_host_penalty_cap=base.cia_host_penalty_cap,
+        )
 
     @classmethod
     def from_recipe(cls, recipe: Mapping[str, Any]) -> ScriptedRedEvalSettings:
@@ -261,21 +273,31 @@ def evaluate_scripted_reds(
 ) -> list[dict[str, Any]]:
     """Evaluate trained Blue against each requested scripted Red in CybORG."""
 
-    from jaxborg.scenarios.cc4.game_variants import variant_for_red
-
-    model_path = Path(model_path).expanduser().resolve()
-    if not model_path.is_file():
-        raise FileNotFoundError(f"model not found: {model_path}")
-    normalised_reds = _normalise_reds(reds)
-    parsed_seeds = parse_seeds(seeds)
-    eval_name = _normalise_eval_name(eval_name)
     settings = ScriptedRedEvalSettings(
-        reds=normalised_reds,
-        seeds=parsed_seeds,
+        reds=_normalise_reds(reds),
+        seeds=parse_seeds(seeds),
         episodes_per_seed=episodes_per_seed,
         deterministic=deterministic,
         workers=workers,
     )
+    return evaluate_native_reds(
+        model_path, settings, progress=progress, eval_name=eval_name, cell_evaluator=cell_evaluator
+    )
+
+
+def evaluate_native_reds(
+    model_path: str | Path,
+    settings: ScriptedRedEvalSettings,
+    *,
+    progress: bool = False,
+    eval_name: str | None = None,
+    cell_evaluator: Callable[..., tuple[list[float], list[int]]] | None = None,
+) -> list[dict[str, Any]]:
+    """Run one native CybORG suite, retaining the exact Blue bundle and its provenance."""
+    model_path = Path(model_path).expanduser().resolve()
+    if not model_path.is_file():
+        raise FileNotFoundError(f"model not found: {model_path}")
+    eval_name = _normalise_eval_name(eval_name)
     backend = _detect_backend(model_path)
     recipe, bundle_metadata = _load_trained_blue_contract(model_path, backend)
     from importlib.metadata import distribution
@@ -293,13 +315,7 @@ def evaluate_scripted_reds(
 
     base_variant = eval_variant(recipe)
     for red in settings.reds:
-        variant = variant_for_red(
-            red,
-            resilience_roles=base_variant.resilience_roles and base_variant.cia_host_penalty_cap is not None,
-            cage4_enhanced_obs=enhanced_obs_enabled(recipe),
-            blue_observation_version=enhanced_obs_version(recipe),
-            cia_host_penalty_cap=base_variant.cia_host_penalty_cap,
-        )
+        variant = settings.variant_for(base_variant, red)
         print(
             f"Blue from {model_path.name} vs {red}: {len(settings.seeds) * settings.episodes_per_seed} episodes",
             flush=True,
@@ -328,7 +344,7 @@ def evaluate_scripted_reds(
         row = {
             "eval_id": f"{timestamp}_{nonce}_{red}",
             "eval_name": eval_name,
-            "suite": "scripted_red",
+            "suite": settings.suite,
             "model": str(model_path),
             "policy_team": "blue",
             "recipe_name": recipe.get("meta", {}).get("name", ""),
@@ -473,16 +489,9 @@ def run_configured_after_training(
     return True
 
 
-def main(argv: Sequence[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Evaluate trained Blue against CybORG FSM and CIA scripted Red agents")
+def native_red_parser(description: str, *, default_name: str | None = None) -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--model", required=True, help="Final .safetensors or .pt model bundle")
-    parser.add_argument(
-        "--reds",
-        nargs="+",
-        choices=SUPPORTED_SCRIPTED_REDS,
-        default=list(DEFAULT_SCRIPTED_REDS),
-        help="Scripted Red opponents to evaluate",
-    )
     parser.add_argument("--seeds", default="1000-1009", help="Seed list/range, e.g. 1000-1099")
     parser.add_argument("--episodes-per-seed", type=int, default=1)
     parser.add_argument("--workers", type=int, default=1)
@@ -491,32 +500,42 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument(
         "--name",
         "--eval-name",  # Used by co-training recipes, including saved model sidecars.
-        default=os.environ.get("JAXBORG_EVAL_NAME"),
+        dest="eval_name",
+        default=os.environ.get("JAXBORG_EVAL_NAME", default_name),
         help="Optional evaluation name used in result files and MLflow metric keys",
     )
     parser.add_argument("--output", help="Override aggregate JSONL path")
     parser.add_argument("--no-mlflow", action="store_true", help="Do not attach opponent-qualified metrics")
-    args = parser.parse_args(argv)
+    return parser
 
-    rows = evaluate_scripted_reds(
-        args.model,
-        reds=args.reds,
-        seeds=args.seeds,
-        episodes_per_seed=args.episodes_per_seed,
-        deterministic=args.deterministic,
-        workers=args.workers,
-        progress=args.progress,
-        eval_name=args.name,
-    )
-    output_path = write_results(rows, args.output)
+
+def run_native_red_cli(args: argparse.Namespace, evaluate: Callable) -> None:
+    options = vars(args).copy()
+    model = options.pop("model")
+    output = options.pop("output")
+    no_mlflow = options.pop("no_mlflow")
+    rows = evaluate(model, **options)
+    output_path = write_results(rows, output)
     print(f"Wrote scripted-Red sweep: {output_path}", flush=True)
-    if not args.no_mlflow:
+    if not no_mlflow:
         try:
             attach_results_to_mlflow(rows)
             if rows[0].get("train_run_id"):
                 print(f"Attached scripted-Red metrics to MLflow run {rows[0]['train_run_id']}", flush=True)
         except Exception as exc:
             print(f"MLflow attach warning: {exc}", flush=True)
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    parser = native_red_parser("Evaluate trained Blue against CybORG FSM and CIA scripted Red agents")
+    parser.add_argument(
+        "--reds",
+        nargs="+",
+        choices=SUPPORTED_SCRIPTED_REDS,
+        default=list(DEFAULT_SCRIPTED_REDS),
+        help="Scripted Red opponents to evaluate",
+    )
+    run_native_red_cli(parser.parse_args(argv), evaluate_scripted_reds)
 
 
 if __name__ == "__main__":

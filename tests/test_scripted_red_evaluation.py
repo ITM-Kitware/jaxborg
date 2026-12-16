@@ -57,8 +57,9 @@ def test_cotraining_recipe_runs_native_benchmark_and_existing_evaluations():
         "cage4-benchmark",
         "learned-red-ppo",
         "scripted-reds",
+        "hmarl-reds",
     ]
-    benchmark, learned, scripted = settings.evaluations
+    benchmark, learned, scripted, hmarl = settings.evaluations
     assert Path(benchmark.script).name == "eval_scripted_reds.py"
     assert benchmark.jax_platforms == "cpu"
     assert benchmark.args[benchmark.args.index("--seeds") + 1] == "1000-1099"
@@ -73,6 +74,7 @@ def test_cotraining_recipe_runs_native_benchmark_and_existing_evaluations():
     assert scripted.args[scripted.args.index("--recipe") + 1] == "{recipe}"
     assert scripted.args[scripted.args.index("--reds") + 1 : scripted.args.index("--seeds")] == DEFAULT_SCRIPTED_REDS
     assert "--workers" not in scripted.args
+    assert Path(hmarl.script).name == "eval_hmarl_reds.py"
     assert ScriptedRedEvalSettings.from_recipe(recipe).after_training is False
 
 
@@ -119,7 +121,7 @@ def test_cotraining_benchmark_arguments_are_accepted_by_cli(cli_evaluator, recip
         "model.safetensors",
         reds=["fsm"],
         seeds="1000-1099",
-        episodes_per_seed=6,
+        episodes_per_seed=1,
         deterministic=False,
         workers=4,
         progress=False,
@@ -225,6 +227,8 @@ def test_sweep_uses_exact_model_and_dispatches_blue_to_all_scripted_reds(monkeyp
         assert kwargs["workers"] == 3
 
     assert [row["eval_red"] for row in rows] == list(DEFAULT_SCRIPTED_REDS)
+    assert all(row["suite"] == "scripted_red" for row in rows)
+    assert [row["variant"] for row in rows] == ["cc4_stock", "cia_c", "cia_i", "cia_a"]
     assert all(row["model"] == str(model.resolve()) for row in rows)
     assert all(row["policy_team"] == "blue" for row in rows)
     assert all(row["n_episodes"] == 4 for row in rows)

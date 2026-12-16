@@ -145,6 +145,44 @@ JAX_PLATFORMS=cpu uv run python scripts/dev/transfer.py \
 
 Training output goes to `$JAXBORG_EXP_DIR` (the launcher defaults to `./jaxborg-exp/`).
 
+## Out-of-distribution Reds
+
+Evaluate one saved Blue bundle (`.safetensors` or `.pt`) with its adjacent recipe
+sidecar. The evaluator uses native CybORG, generates scenarios from the same
+seeds for each opponent, and preserves the sidecar's evaluation variant and
+Blue observation settings. It does not replay JAX topology snapshots.
+
+```bash
+uv run python scripts/eval/eval_out_of_distribution_reds.py \
+    --model "$MODEL" --seeds 1000-1009 --workers 4 --released-only \
+    --output "$RESULTS" --no-mlflow
+```
+
+Set `MODEL` to the bundle path and `RESULTS` to a distinct JSONL path per run.
+Omit `--output` for a generated filename under `$JAXBORG_EXP_DIR/eval`.
+Omit `--no-mlflow` to attach metrics to the sidecar's training run under
+`eval.after_training.out-of-distribution-reds.scripted_red.<red>.blue`.
+
+- `--released-only` runs CybORG's `discovery` and `random` plus 11 unmodified
+  [Multi-Adversary-CAGE4 agents](https://github.com/ArmitaKazemiNajafabadi/Multi-Adversary-CAGE4/tree/e535afa6c63bc7f8323e3a060e18d330bfb5df08).
+  These include `combined`, `degrader`, `failure_tracker`, `impacter`, the six
+  `target_a` and `target_b` variants, and `switching_four_phase`. The source and
+  MIT license are bundled in `src/jaxborg/_vendor/multi_adversary_cage4`.
+- With neither selection flag, all 15 run. Two local adapters reproduce the
+  [paper's Figure 7 and Appendix C schedules](https://doi.org/10.1016/j.artint.2026.104606).
+  `switching_impacter` changes from Impacter to FSM at step 200 and back at 400.
+  `switching_intermittent` alternates five active and five idle steps. As in the
+  released four-phase agent, each Red counts its own active turns. Short runs
+  exercise only the phases they reach.
+- `--reds discovery random combined target_b_operational` selects a subset.
+  Class names such as `DiscoveryFSRed` also work. Add `fsm` and `sleep` explicitly
+  for the two Table 1 controls.
+
+Each JSONL row records the opponent, implementation source, paired episode
+seeds, individual Blue returns, mean and standard deviation. For a Python
+driver, `jaxborg.evaluation.out_of_distribution_reds.evaluate_out_of_distribution_reds(model_path, seeds=...)`
+returns these rows without writing files or logging to MLflow.
+
 ## Recipes
 
 A recipe is a single YAML under `recipes/` that drives both backends. The `algorithm:` key picks the trainer (`scripts/train/algorithms/<algorithm>_<backend>.py`); `arch.name` picks the policy from the `src/jaxborg/policies/` registry; `core` / `train` / `jax` / `cleanrl` sections project to backend-specific PPO config.

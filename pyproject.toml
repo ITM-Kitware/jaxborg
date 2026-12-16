@@ -92,6 +92,8 @@ filterwarnings = [
 [tool.ruff]
 line-length = 120
 target-version = "py311"
+# Keep the authors' simulator agents byte-identical to the pinned release.
+extend-exclude = ["src/jaxborg/_vendor/multi_adversary_cage4/FS*.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "W"]

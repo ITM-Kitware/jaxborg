@@ -3,6 +3,7 @@
 Maps recipe `red_agent` strings to CybORG agent classes:
   finite_state / fsm  -> FiniteStateRedAgent  (CybORG default)
   aggressive/stealthy/impact -> paper FSM variants (Singh et al.)
+  discovery / random / Multi-Adversary profiles -> native OOD evaluation
   sleep               -> SleepAgent           (no-op adversary)
   resilience          -> ResilienceRedAgent   (op-zone biased)
   c / cia_c           -> CRedAgent            (CIA-C biased)
@@ -43,7 +44,11 @@ def cyborg_red_class(red_agent: str, target_weight: float = 5.0):
         return IRedAgent.with_weight(target_weight)
     if name in {"a", "cia_a"}:
         return ARedAgent.with_weight(target_weight)
+
+    from jaxborg.scenarios.cc4.cyborg_multi_adversary import OOD_AGENTS
+
+    if name in OOD_AGENTS:
+        return OOD_AGENTS[name]
     raise ValueError(
-        f"Unknown red_agent name: {red_agent!r} "
-        "(expected one of finite_state/fsm/aggressive/stealthy/impact/sleep/resilience/c/i/a/cia_c/cia_i/cia_a)"
+        f"Unknown red_agent name: {red_agent!r} (expected a scripted CC4 or out-of-distribution Red agent)"
     )
