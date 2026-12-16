@@ -29,6 +29,27 @@ def test_population_sampling_is_seeded_and_respects_percentages():
         np.testing.assert_array_equal(jax.vmap(settings.sample)(keys[:100]), expected)
 
 
+@pytest.mark.parametrize("learned,extra", [(0, 96), (25, 72), (50, 48), (75, 24), (100, 0)])
+def test_preserved_population_supplements_only_the_learned_shortfall(learned, extra):
+    settings = OpponentPopulationSettings.from_config(population_config(preserve=True, learned=learned))
+    assert settings.primary_learned_envs(96) == 96 - extra
+    assert settings.supplemental_envs(96) == extra
+    assert OpponentPopulationSettings.from_config(population_config(learned=learned)).supplemental_envs(96) == 0
+
+
+def test_preserved_population_rejects_fractional_quota_without_rounding():
+    settings = OpponentPopulationSettings.from_config(population_config(preserve=True, learned=50))
+    with pytest.raises(ValueError, match="integer"):
+        settings.supplemental_envs(3)
+
+
+def test_conditional_scripted_sampling_retains_relative_weights():
+    settings = OpponentPopulationSettings((50, 10, 40, 0, 0), True)
+    samples = np.asarray(jax.jit(jax.vmap(settings.sample_scripted))(jax.random.split(jax.random.PRNGKey(9), 10000)))
+    assert set(samples) == {1, 2}
+    assert np.mean(samples == 1) == pytest.approx(0.2, abs=0.02)
+
+
 @pytest.mark.parametrize(
     "raw",
     [

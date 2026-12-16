@@ -29,13 +29,21 @@ class PopulationEnvState:
 class PopulationCC4Env:
     """Compose the existing joint and scripted environments without changing rules.
 
-    With preservation enabled, a batch contains N primary games followed by
-    N supplemental learned-Red games. Topologies are sampled without replacement
+    With preservation enabled, N primary games have a fixed learned/scripted
+    quota. Only the learned-Red shortfall is supplemented. Slot classes remain
+    stable across resets, preserving recurrent trajectories; scripted subtypes
+    are still sampled per episode. Topologies are sampled without replacement
     separately within each batch, so the original bank-size requirement holds.
     """
 
-    def __init__(self, variant, settings: OpponentPopulationSettings, **kwargs):
+    def __init__(self, variant, settings: OpponentPopulationSettings, *, primary_envs=None, **kwargs):
         self.settings = settings
+        self.primary_envs = primary_envs
+        if settings.preserve_red_batch_size:
+            if primary_envs is None or primary_envs < 1:
+                raise ValueError("preserve_red_batch_size requires a positive primary_envs batch size")
+            self.primary_learned = settings.primary_learned_envs(primary_envs)
+            self.supplemental_envs = settings.supplemental_envs(primary_envs)
         self.joint = make_joint_jax_env(variant, **kwargs)
         self.scripted = {
             name: make_jax_env(
@@ -58,9 +66,12 @@ class PopulationCC4Env:
         # existing joint interfaces and never expose population identity.
         return getattr(self.joint, name)
 
-    def _wrap_reset(self, inner, key, supplemental=False):
+    def _wrap_reset(self, inner, key, supplemental=False, learned=None):
         opponent_key, extras_key = jax.random.split(key)
-        opponent_id = jnp.where(supplemental, jnp.int32(0), self.settings.sample(opponent_key))
+        if learned is None:
+            opponent_id = jnp.where(supplemental, jnp.int32(0), self.settings.sample(opponent_key))
+        else:
+            opponent_id = jnp.where(learned, jnp.int32(0), self.settings.sample_scripted(opponent_key))
         inner = jax.lax.cond(opponent_id != 0, self._reset_fsm._strip_inactive_red_reset_knowledge, lambda s: s, inner)
         extras = _empty_extras_factory(extras_key, inner.const)
         if self.has_roles:
@@ -85,13 +96,27 @@ class PopulationCC4Env:
     @partial(jax.jit, static_argnums=0)
     def reset_batch(self, keys, topology_key):
         split_keys = jax.vmap(jax.random.split)(keys)
-        groups = 2 if self.settings.preserve_red_batch_size else 1
-        size = keys.shape[0] // groups
+        preserve = self.settings.preserve_red_batch_size
+        sizes = (self.primary_envs, self.supplemental_envs) if preserve else (keys.shape[0],)
+        if sum(sizes) != keys.shape[0]:
+            raise ValueError("population batch must contain primary_envs plus the learned-Red shortfall")
         states = []
-        for group in range(groups):
-            part = slice(group * size, (group + 1) * size)
+        start = 0
+        for group, size in enumerate(sizes):
+            if not size:
+                continue
+            part = slice(start, start + size)
+            start += size
             _, inner = self.joint.reset_batch(split_keys[part, 0], jax.random.fold_in(topology_key, group))
-            states.append(jax.vmap(lambda s, k: self._wrap_reset(s, k, group == 1))(inner, split_keys[part, 1]))
+            if preserve:
+                learned = (jnp.arange(size) < self.primary_learned) if group == 0 else jnp.ones(size, jnp.bool_)
+                states.append(
+                    jax.vmap(lambda s, k, role: self._wrap_reset(s, k, group == 1, role))(
+                        inner, split_keys[part, 1], learned
+                    )
+                )
+            else:
+                states.append(jax.vmap(self._wrap_reset)(inner, split_keys[part, 1]))
         state = jax.tree.map(lambda *xs: jnp.concatenate(xs), *states)
         return jax.vmap(self.get_obs)(state), state
 
@@ -143,7 +168,8 @@ class PopulationCC4Env:
     def _reset_state(self, state, key):
         key_env, key_population = jax.random.split(key)
         inner = self.joint._env._reset_state(ScenarioEnvState(state.state, state.const), key_env)
-        return self._wrap_reset(inner, key_population, state.supplemental)
+        learned = state.opponent_id == 0 if self.settings.preserve_red_batch_size else None
+        return self._wrap_reset(inner, key_population, state.supplemental, learned)
 
     @partial(jax.jit, static_argnums=0)
     def step(self, key, state, actions):

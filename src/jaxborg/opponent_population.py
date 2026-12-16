@@ -32,6 +32,21 @@ class OpponentPopulationSettings:
         probabilities = jnp.asarray(self.percentages, dtype=jnp.float32) / 100.0
         return jax.random.categorical(key, jnp.log(probabilities)).astype(jnp.int32)
 
+    def sample_scripted(self, key):
+        """Draw a scripted subtype conditional on this being a scripted slot."""
+        weights = jnp.asarray(self.percentages, dtype=jnp.float32).at[0].set(0)
+        return jax.random.categorical(key, jnp.log(weights)).astype(jnp.int32)
+
+    def primary_learned_envs(self, num_envs: int) -> int:
+        """Exact learned quota for a stratified, batch-preserving population."""
+        count = num_envs * self.percentages[0] / 100.0
+        if not math.isclose(count, round(count), rel_tol=0, abs_tol=1e-6):
+            raise ValueError("preserve_red_batch_size requires NUM_ENVS * learned percentage / 100 to be an integer")
+        return round(count)
+
+    def supplemental_envs(self, num_envs: int) -> int:
+        return num_envs - self.primary_learned_envs(num_envs) if self.preserve_red_batch_size else 0
+
     @classmethod
     def from_config(cls, raw) -> OpponentPopulationSettings | None:
         if raw is None:
