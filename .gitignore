@@ -31,3 +31,5 @@ remote/
 .vscode/
 
 scripts/temp
+jaxborg-*
+recipes/.ippo-plan-*/
