@@ -51,59 +51,28 @@ def _ordered_green_hosts(const: SimulatorConst) -> jax.Array:
 
 
 def _cyborg_host_iteration_ranks(const: SimulatorConst) -> jax.Array:
-    host_ranks = jnp.full(GLOBAL_MAX_HOSTS, jnp.int32(GLOBAL_MAX_HOSTS * 2), dtype=jnp.int32)
-    next_rank = jnp.int32(0)
-    host_indices = jnp.arange(GLOBAL_MAX_HOSTS, dtype=jnp.int32)
+    """Rank hosts by CybORG registration order, preserving per-role slot caps."""
+    subnets = jnp.asarray(_CYBORG_GENERATION_SUBNET_ORDER[:-1])
+    in_subnet = const.host_active & (const.host_subnet == subnets[:, None])
+    # Enumerate router, user and server groups within each subnet. Within a
+    # group the original sort assigned slots in ascending host-index order.
+    roles = jnp.stack((const.host_is_router, const.host_is_user, const.host_is_server))
+    groups = (in_subnet[:, None, :] & roles).reshape(-1, GLOBAL_MAX_HOSTS)
+    internet = const.host_active & (const.host_subnet == SUBNET_IDS["INTERNET"])
+    groups = jnp.concatenate((groups, internet[None, :]))
+    caps = jnp.asarray([1, MAX_USER_HOSTS, MAX_SERVER_HOSTS] * len(subnets) + [1])
+    positions = jnp.cumsum(groups, axis=1, dtype=jnp.int32)
+    selected = groups & (positions <= caps[:, None])
+    sizes = jnp.sum(selected, axis=1, dtype=jnp.int32)
+    starts = jnp.cumsum(sizes) - sizes
+    # Max preserves last-write order even if a custom host has multiple roles.
+    ranks = jnp.max(jnp.where(selected, starts[:, None] + positions - 1, -1), axis=0)
+    return jnp.where(ranks >= 0, ranks, jnp.int32(2 * GLOBAL_MAX_HOSTS))
 
-    def _assign_rank(ranks, host_idx, rank):
-        valid = host_idx < GLOBAL_MAX_HOSTS
-        ranks = jax.lax.cond(
-            valid,
-            lambda arr: arr.at[host_idx].set(rank),
-            lambda arr: arr,
-            ranks,
-        )
-        rank = rank + valid.astype(jnp.int32)
-        return ranks, rank
 
-    for sid in _CYBORG_GENERATION_SUBNET_ORDER:
-        if sid == SUBNET_IDS["INTERNET"]:
-            internet_hosts = jnp.sort(
-                jnp.where(const.host_active & (const.host_subnet == sid), host_indices, GLOBAL_MAX_HOSTS)
-            )
-            host_ranks, next_rank = _assign_rank(host_ranks, internet_hosts[0], next_rank)
-            continue
-
-        router_hosts = jnp.sort(
-            jnp.where(
-                const.host_active & const.host_is_router & (const.host_subnet == sid),
-                host_indices,
-                GLOBAL_MAX_HOSTS,
-            )
-        )
-        host_ranks, next_rank = _assign_rank(host_ranks, router_hosts[0], next_rank)
-
-        user_hosts = jnp.sort(
-            jnp.where(
-                const.host_active & const.host_is_user & (const.host_subnet == sid),
-                host_indices,
-                GLOBAL_MAX_HOSTS,
-            )
-        )
-        for slot in range(MAX_USER_HOSTS):
-            host_ranks, next_rank = _assign_rank(host_ranks, user_hosts[slot], next_rank)
-
-        server_hosts = jnp.sort(
-            jnp.where(
-                const.host_active & const.host_is_server & (const.host_subnet == sid),
-                host_indices,
-                GLOBAL_MAX_HOSTS,
-            )
-        )
-        for slot in range(MAX_SERVER_HOSTS):
-            host_ranks, next_rank = _assign_rank(host_ranks, server_hosts[slot], next_rank)
-
-    return host_ranks
+def _phishing_host_order(const: SimulatorConst) -> tuple[jax.Array, jax.Array]:
+    ranks = _cyborg_host_iteration_ranks(const)
+    return ranks, jnp.argsort(ranks)
 
 
 def _find_phishing_red_agent(
@@ -111,9 +80,11 @@ def _find_phishing_red_agent(
     const: SimulatorConst,
     host_idx: jnp.int32,
     key: jax.Array,
+    *,
+    host_order: tuple[jax.Array, jax.Array] | None = None,
 ) -> jnp.int32:
     target_subnet = const.host_subnet[host_idx]
-    host_ranks = _cyborg_host_iteration_ranks(const)
+    host_ranks, ordered_hosts = _phishing_host_order(const) if host_order is None else host_order
     # CybORG PhishingEmail uses RemoteAction.check_routable(), which checks
     # connected_components and does not consult subnet blocks. In CC4 the
     # physical topology remains connected, so phishing source selection should
@@ -129,14 +100,13 @@ def _find_phishing_red_agent(
     last_same_host = jnp.argmax(jnp.where(host_ranks == last_same_rank, 1, 0)).astype(jnp.int32)
     same_subnet_agent = first_same_agent_by_host[last_same_host]
 
-    ordered_hosts = jnp.argsort(host_ranks)
     ordered_candidates = jnp.take(jnp.transpose(candidate_pairs, (1, 0)), ordered_hosts, axis=0)
     candidate_flat = ordered_candidates.reshape(-1)
-    num_candidates = jnp.sum(candidate_flat.astype(jnp.int32))
-    candidate_indices = jnp.where(candidate_flat, jnp.arange(candidate_flat.shape[0]), candidate_flat.shape[0])
-    sorted_candidates = jnp.sort(candidate_indices)
+    # Pick the same kth occupied slot without sorting all host-agent pairs.
+    counts = jnp.cumsum(candidate_flat, dtype=jnp.int32)
+    num_candidates = counts[-1]
     fallback_pick = jax.random.randint(key, (), 0, jnp.maximum(num_candidates, 1))
-    fallback_flat_idx = sorted_candidates[fallback_pick]
+    fallback_flat_idx = jnp.argmax(counts > fallback_pick)
     fallback_agent = (fallback_flat_idx % NUM_RED_AGENTS).astype(jnp.int32)
     fallback_agent = jnp.where(num_candidates > 0, fallback_agent, jnp.int32(-1))
 

@@ -38,6 +38,7 @@ from typing import NamedTuple
 import jax
 import jax.numpy as jnp
 
+from jaxborg.actions.green import _find_phishing_red_agent, _ordered_green_hosts, _phishing_host_order
 from jaxborg.actions.pids import (
     PROCESS_EVENT_NO_PID,
     append_pid_to_row,
@@ -87,11 +88,31 @@ class GreenDecision(NamedTuple):
     pid_delta: jnp.int32
 
 
+def _servers_by_subnet(const: SimulatorConst, phase: jax.Array) -> tuple[jax.Array, jax.Array]:
+    """Compute the ordered server list once per source subnet for this phase."""
+    reachable = const.allowed_subnet_pairs[phase] | jnp.eye(NUM_SUBNETS, dtype=jnp.bool_)
+    servers = const.host_active & const.host_is_server & reachable[:, const.host_subnet]
+    indices = jnp.where(servers, jnp.arange(GLOBAL_MAX_HOSTS), GLOBAL_MAX_HOSTS)
+    return jnp.sort(indices, axis=1), jnp.sum(servers, axis=1)
+
+
+def _servers_for_host(const: SimulatorConst, host_idx: jax.Array, by_subnet: tuple[jax.Array, jax.Array]):
+    """Exclude the source itself while keeping the sampler's padded input intact."""
+    lists, counts = by_subnet
+    subnet = const.host_subnet[host_idx]
+    servers = lists[subnet]
+    exclude_self = const.host_active[host_idx] & const.host_is_server[host_idx]
+    shifted = jnp.concatenate((servers[1:], jnp.array([GLOBAL_MAX_HOSTS])))
+    servers = jnp.where(exclude_self & (servers >= host_idx), shifted, servers)
+    return servers, counts[subnet] - exclude_self
+
+
 def _compute_green_decision(
     state: SimulatorState,
     const: SimulatorConst,
     host_idx: jnp.int32,
     key: jax.Array,
+    by_subnet: tuple[jax.Array, jax.Array],
 ) -> GreenDecision:
     """Pure function: compute what a green agent does (no state modification)."""
     k1, k2, k3, k4, k5, k_svc, k_rel, k_phish_src, k_pid = jax.random.split(key, 9)
@@ -153,21 +174,8 @@ def _compute_green_decision(
 
     # Access service
     src_subnet = const.host_subnet[host_idx]
-    phase = state.mission_phase
-    allowed = const.allowed_subnet_pairs[phase]
-    own_subnet = jnp.zeros(NUM_SUBNETS, dtype=jnp.bool_).at[src_subnet].set(True)
-    src_in_allowed = jnp.any(allowed[src_subnet])
-    reachable_subnets = jnp.where(src_in_allowed, allowed[src_subnet] | own_subnet, own_subnet)
-    is_reachable_server = (
-        const.host_active
-        & const.host_is_server
-        & reachable_subnets[const.host_subnet]
-        & (jnp.arange(GLOBAL_MAX_HOSTS) != host_idx)
-    )
-    num_reachable = jnp.sum(is_reachable_server)
+    sorted_servers, num_reachable = _servers_for_host(const, host_idx, by_subnet)
     has_reachable = num_reachable > 0
-    server_indices = jnp.where(is_reachable_server, jnp.arange(GLOBAL_MAX_HOSTS), GLOBAL_MAX_HOSTS)
-    sorted_servers = jnp.sort(server_indices)
     dest_host = sample_green_dest_host(const, t, host_idx, k4, sorted_servers, num_reachable)
     dest_host = jnp.where(has_reachable, dest_host, jnp.int32(0))
     dest_subnet = const.host_subnet[dest_host]
@@ -202,10 +210,9 @@ def apply_green_agents_vmapped(
     2. Scatter: apply per-host state changes (LWF, ASF, activity detection)
     3. Sequential: apply rare phishing events (~1% of hosts)
     """
-    from jaxborg.actions.green import _ordered_green_hosts
-
     green_keys = jax.random.split(key, GLOBAL_MAX_HOSTS)
     green_host_order = _ordered_green_hosts(const)
+    by_subnet = _servers_by_subnet(const, state.mission_phase)
     num_active = const.num_green_agents
 
     # Pad host_order to GLOBAL_MAX_HOSTS for static vmap shape, mask later.
@@ -214,7 +221,7 @@ def apply_green_agents_vmapped(
     # --- Phase 1: Vmap decisions over ALL host slots (masked) ---
     def decide_for_slot(slot_idx):
         host_idx = active_hosts[slot_idx]
-        return _compute_green_decision(state, const, host_idx, green_keys[host_idx])
+        return _compute_green_decision(state, const, host_idx, green_keys[host_idx], by_subnet)
 
     decisions = jax.vmap(decide_for_slot)(jnp.arange(GLOBAL_MAX_HOSTS))
     # Mask: only first num_active slots are valid. AND in the global
@@ -272,15 +279,13 @@ def apply_green_agents_vmapped(
     # Order matters: each green's phishing must see prior greens' state
     # mutations (matching CybORG's sequential dispatch). Source agent and
     # `any_red_on_host` are re-derived from carry_state inside the loop.
-    from jaxborg.actions.green import _find_phishing_red_agent
-
+    host_order = _phishing_host_order(const)
     phish_mask = active_mask & decisions.phish_intent
     phish_sorted_slots = jnp.argsort(~phish_mask)  # phishing slots first, in green-iteration order
     num_phish = jnp.sum(phish_mask)
 
     def _apply_phishing(i, carry_state):
         slot = phish_sorted_slots[i]
-        valid = i < num_phish
         h = decisions.host_idx[slot]
         delta = decisions.pid_delta[slot]
 
@@ -288,11 +293,11 @@ def apply_green_agents_vmapped(
         # _apply_single_green's branch in green.py).
         sub_keys = jax.random.split(green_keys[h], 9)
         k_phish_src = sub_keys[7]
-        red_agent_live = _find_phishing_red_agent(carry_state, const, h, k_phish_src)
+        red_agent_live = _find_phishing_red_agent(carry_state, const, h, k_phish_src, host_order=host_order)
 
         # Re-validate against current carry_state.
         any_red_on_host_now = jnp.any(carry_state.red_sessions[:, h])
-        valid = valid & (red_agent_live >= 0) & ~any_red_on_host_now
+        valid = (red_agent_live >= 0) & ~any_red_on_host_now
         red_idx = jnp.maximum(red_agent_live, 0)
 
         # Allocate PID
@@ -381,6 +386,6 @@ def apply_green_agents_vmapped(
             ),
         )
 
-    state = jax.lax.fori_loop(0, MAX_PHISHING_PER_STEP, _apply_phishing, state)
+    state = jax.lax.fori_loop(0, jnp.minimum(num_phish, MAX_PHISHING_PER_STEP), _apply_phishing, state)
 
     return state

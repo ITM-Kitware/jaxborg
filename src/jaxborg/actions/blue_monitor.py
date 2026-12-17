@@ -43,21 +43,31 @@ def apply_blue_monitor(state: SimulatorState, const: SimulatorConst, agent_id: i
     aged_host_exploit_detected = jnp.where(covers, False, host_exploit_detected)
     host_suspicious_process = state.host_suspicious_process | newly_detected
 
+    # Only nonnegative PIDs can be appended. Stop after the last such slot
+    # on a covered host, preserving holes, duplicates and insertion order.
+    # No-PID events (-2) still count for detection and clearing.
+    events = state.host_process_creation_pids
+    # Keep the original fixed scan for custom states with a different queue width.
+    slot_limit = MAX_TRACKED_SUSPICIOUS_PIDS
+    if events.shape[1] == MAX_TRACKED_SUSPICIOUS_PIDS:
+        slots = jnp.arange(MAX_TRACKED_SUSPICIOUS_PIDS, dtype=jnp.int32)
+        slot_limit = jnp.max(jnp.where(covers[:, None] & (events >= 0), slots + 1, 0))
+
     def _ingest_one_host(suspicious_row, event_row, covered):
         def _append_slot(slot, pid_row):
             return append_pid_to_row_allow_duplicates(pid_row, event_row[slot])
 
-        updated_row = jax.lax.fori_loop(0, MAX_TRACKED_SUSPICIOUS_PIDS, _append_slot, suspicious_row)
+        updated_row = jax.lax.fori_loop(0, slot_limit, _append_slot, suspicious_row)
         return jnp.where(covered, updated_row, suspicious_row)
 
     updated_agent_rows = jax.vmap(_ingest_one_host)(
         state.blue_suspicious_pids[agent_id],
-        state.host_process_creation_pids,
+        events,
         covers,
     )
     blue_suspicious_pids = state.blue_suspicious_pids.at[agent_id].set(updated_agent_rows)
 
-    cleared_events = jnp.where(covers[:, None], -1, state.host_process_creation_pids)
+    cleared_events = jnp.where(covers[:, None], -1, events)
     return state.replace(
         host_activity_detected=aged_host_activity_detected,
         old_host_activity_detected=old_host_activity_detected,

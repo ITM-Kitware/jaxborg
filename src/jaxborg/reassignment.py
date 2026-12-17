@@ -15,170 +15,107 @@ from jaxborg.constants import (
     ABSTRACT_RANK_NONE,
     COMPROMISE_PRIVILEGED,
     COMPROMISE_USER,
-    MAX_TRACKED_SESSION_PIDS,
     NUM_RED_AGENTS,
 )
 from jaxborg.scenarios.cc4.red_fsm import FSM_R, FSM_U
 from jaxborg.state import SimulatorConst, SimulatorState
 
 
+def _transfer_pids(state, outgoing, host_owner, incoming):
+    """Merge only the occupied source rows that change hands, in source order.
+
+    At each host there is at most one destination. That agent already has
+    permission for the host, so its row can never be an outgoing row too.
+    Carry just that owner's rows in the loop and read sources from the
+    original state. This also keeps the loop small under vmap.
+    """
+    n_hosts = outgoing.shape[1]
+    tables = (state.red_session_pids, state.red_session_abstract_pids, state.red_session_privileged_pids)
+    owners = (jnp.maximum(host_owner, 0), jnp.arange(n_hosts))
+    owner_rows = tuple(table[owners] for table in tables)
+    # An active host with no owner still loses its disallowed sessions.
+    pending = outgoing & (host_owner >= 0)
+
+    def move_row(_, carry):
+        remaining, rows = carry
+        # Row-major order ensures lower source agents append first even
+        # when several agents transfer sessions on the same host.
+        index = jnp.argmax(remaining)
+        src, host = index // n_hosts, index % n_hosts
+        pids = state.red_session_pids[src, host]
+        privileged = state.red_session_privileged_pids[src, host]
+        # PID rows can have holes. Stop after the last occupied slot across
+        # both input rows, preserving slot order and duplicate suppression.
+        occupied = (pids >= 0) | (privileged >= 0)
+        limit = jnp.max(jnp.where(occupied, jnp.arange(pids.size) + 1, 0))
+
+        def move_slot(slot, current):
+            # Reassigned sessions all become abstract on arrival.
+            values = (pids[slot], pids[slot], privileged[slot])
+            return tuple(
+                jnp.where(pid >= 0, append_pid_to_row(row, pid), row) for row, pid in zip(current, values, strict=True)
+            )
+
+        merged = jax.lax.fori_loop(0, limit, move_slot, tuple(table[host] for table in rows))
+        rows = tuple(table.at[host].set(row) for table, row in zip(rows, merged, strict=True))
+        return remaining.at[src, host].set(False), rows
+
+    _, owner_rows = jax.lax.fori_loop(0, jnp.sum(pending), move_row, (pending, owner_rows))
+    return tuple(
+        jnp.where(outgoing[..., None], -1, jnp.where(incoming[..., None], rows, table))
+        for table, rows in zip(tables, owner_rows, strict=True)
+    )
+
+
+def _first_transferred_host(outgoing, incoming, ranks):
+    """Choose session 0 by source agent first, then creation rank and host index."""
+    first_source = jnp.argmax(outgoing, axis=0)
+    first_per_agent = jnp.min(jnp.where(incoming, first_source, NUM_RED_AGENTS), axis=1)
+    candidates = incoming & (first_source == first_per_agent[:, None])
+    source_ranks = ranks[first_source, jnp.arange(outgoing.shape[1])]
+    scores = jnp.where(candidates, source_ranks, ABSTRACT_RANK_NONE)
+    first_host = jnp.where(
+        jnp.min(scores, axis=1) < ABSTRACT_RANK_NONE,
+        jnp.argmin(scores, axis=1),
+        jnp.argmax(candidates, axis=1),
+    )
+    return jnp.where(jnp.any(incoming, axis=1), first_host, -1).astype(jnp.int32)
+
+
 def reassign_cross_subnet_sessions(state: SimulatorState, const: SimulatorConst) -> SimulatorState:
-    owner_mask = const.red_agent_subnets
-    any_owner = jnp.any(owner_mask, axis=0)
-    subnet_owner = jnp.where(any_owner, jnp.argmax(owner_mask, axis=0), -1)
-
-    host_owner = subnet_owner[const.host_subnet]  # (GLOBAL_MAX_HOSTS,)
-
+    allowed = const.red_agent_subnets[:, const.host_subnet]
+    host_owner = jnp.where(jnp.any(allowed, axis=0), jnp.argmax(allowed, axis=0), -1)
     session_counts = effective_session_counts(state)
-    allowed = const.red_agent_subnets[:, const.host_subnet]  # (NUM_RED_AGENTS, GLOBAL_MAX_HOSTS)
-    needs_reassign = (session_counts > 0) & ~allowed & const.host_active[None, :]
+    outgoing = (session_counts > 0) & ~allowed & const.host_active[None, :]
+    reassigned_hosts = (jnp.arange(NUM_RED_AGENTS)[:, None] == host_owner) & jnp.any(outgoing, axis=0)
 
-    red_session_count = session_counts
-    red_abstract_session_count = state.red_abstract_session_count
-    red_server_session_count = state.red_server_session_count
-    red_suspicious_process_count = state.red_suspicious_process_count
-    red_privilege = state.red_privilege
-    red_session_is_abstract = state.red_session_is_abstract
-    red_abstract_host_rank = state.red_abstract_host_rank
-    red_session_pids = state.red_session_pids
-    red_session_abstract_pids = state.red_session_abstract_pids
-    red_session_privileged_pids = state.red_session_privileged_pids
-    red_discovered = state.red_discovered_hosts
-    reassigned_hosts = jnp.zeros_like(state.red_sessions, dtype=jnp.bool_)
-    # Track the first host transferred to each dst agent during reassignment.
-    # CybORG iterates source agents in order (0, 1, ...); the first source that
-    # transfers a session determines the primary (session 0) for the destination.
-    first_reassign_anchor = jnp.full(NUM_RED_AGENTS, -1, dtype=jnp.int32)
+    # Counts, privilege and ranks are independent across hosts. Reduce all
+    # sources once and apply the totals only to each host's chosen owner.
+    def incoming_counts(counts):
+        total = jnp.sum(jnp.where(outgoing, counts, 0), axis=0, dtype=counts.dtype)
+        return jnp.where(reassigned_hosts, total, 0)
 
-    for src in range(NUM_RED_AGENTS):
-        src_mask = needs_reassign[src]
-        src_counts = red_session_count[src]
-        src_suspicious = red_suspicious_process_count[src]
-        src_privilege = red_privilege[src]
-        src_pid_rows = red_session_pids[src]
-        src_priv_pid_rows = red_session_privileged_pids[src]
-        src_abstract = red_session_is_abstract[src]
-        src_abstract_rank = red_abstract_host_rank[src]
-
-        src_abstract_counts = red_abstract_session_count[src]
-        red_session_count = red_session_count.at[src].set(jnp.where(src_mask, 0, src_counts))
-        red_abstract_session_count = red_abstract_session_count.at[src].set(jnp.where(src_mask, 0, src_abstract_counts))
-        red_suspicious_process_count = red_suspicious_process_count.at[src].set(jnp.where(src_mask, 0, src_suspicious))
-        red_privilege = red_privilege.at[src].set(jnp.where(src_mask, 0, src_privilege))
-        red_session_is_abstract = red_session_is_abstract.at[src].set(jnp.where(src_mask, False, src_abstract))
-        red_abstract_host_rank = red_abstract_host_rank.at[src].set(
-            jnp.where(src_mask, jnp.int32(ABSTRACT_RANK_NONE), src_abstract_rank)
-        )
-        red_session_pids = red_session_pids.at[src].set(jnp.where(src_mask[:, None], -1, src_pid_rows))
-        red_session_abstract_pids = red_session_abstract_pids.at[src].set(
-            jnp.where(src_mask[:, None], -1, red_session_abstract_pids[src])
-        )
-        red_session_privileged_pids = red_session_privileged_pids.at[src].set(
-            jnp.where(src_mask[:, None], -1, src_priv_pid_rows)
-        )
-
-        for dst in range(NUM_RED_AGENTS):
-            dst_mask = src_mask & (host_owner == dst)
-            moved_counts = jnp.where(dst_mask, src_counts, 0)
-            moved_suspicious = jnp.where(dst_mask, src_suspicious, 0)
-            moved_privilege = jnp.where(dst_mask, src_privilege, 0)
-
-            moved_abstract = jnp.where(dst_mask, src_abstract_counts, 0)
-            red_session_count = red_session_count.at[dst].set(red_session_count[dst] + moved_counts)
-            red_abstract_session_count = red_abstract_session_count.at[dst].set(
-                red_abstract_session_count[dst] + moved_abstract
-            )
-            # CybORG's reassignment creates new session IDs for the destination
-            # agent; these get added to server_session.  Increment the cumulative
-            # counter by the total moved abstract sessions.
-            moved_abstract_total = jnp.sum(moved_abstract)
-            red_server_session_count = red_server_session_count.at[dst].set(
-                red_server_session_count[dst] + moved_abstract_total
-            )
-            red_suspicious_process_count = red_suspicious_process_count.at[dst].set(
-                red_suspicious_process_count[dst] + moved_suspicious
-            )
-            red_privilege = red_privilege.at[dst].set(jnp.maximum(red_privilege[dst], moved_privilege))
-            red_discovered = red_discovered.at[dst].set(jnp.where(dst_mask, True, red_discovered[dst]))
-            reassigned_hosts = reassigned_hosts.at[dst].set(reassigned_hosts[dst] | dst_mask)
-            # Track first-transferred host from the first source agent.
-            # CybORG iterates sources 0..5, sessions by ident.  Within a
-            # source, the session with the lowest ident goes first; abstract
-            # ranks mirror creation order (lower rank = created earlier =
-            # lower ident), so argmin(rank) picks the correct host.
-            any_moved = jnp.any(dst_mask)
-            rank_scores = jnp.where(dst_mask, src_abstract_rank, jnp.int32(ABSTRACT_RANK_NONE))
-            has_ranked = jnp.any(dst_mask & (src_abstract_rank < jnp.int32(ABSTRACT_RANK_NONE)))
-            first_host_from_src = jnp.where(
-                has_ranked,
-                jnp.argmin(rank_scores).astype(jnp.int32),
-                jnp.argmax(dst_mask.astype(jnp.int32)).astype(jnp.int32),
-            )
-            first_reassign_anchor = jnp.where(
-                any_moved & (first_reassign_anchor[dst] < 0),
-                first_reassign_anchor.at[dst].set(first_host_from_src),
-                first_reassign_anchor,
-            )
-            red_session_is_abstract = red_session_is_abstract.at[dst].set(red_session_is_abstract[dst] | dst_mask)
-            moved_ranks = jnp.where(dst_mask, src_abstract_rank, jnp.int32(ABSTRACT_RANK_NONE))
-            merged_ranks = jnp.minimum(red_abstract_host_rank[dst], moved_ranks)
-            red_abstract_host_rank = red_abstract_host_rank.at[dst].set(merged_ranks)
-
-            dst_rows = red_session_pids[dst]
-            slot_indices = jnp.arange(MAX_TRACKED_SESSION_PIDS, dtype=jnp.int32)
-            max_slot_by_host = jnp.max(jnp.where(src_pid_rows >= 0, slot_indices[None, :], -1), axis=1) + 1
-            slot_limit = jnp.clip(jnp.max(jnp.where(dst_mask, max_slot_by_host, 0)), 0, MAX_TRACKED_SESSION_PIDS)
-
-            def _move_slot(slot, rows):
-                incoming_pid = src_pid_rows[:, slot]
-                return jax.vmap(
-                    lambda row, pid, do_assign: jnp.where(
-                        do_assign & (pid >= 0),
-                        append_pid_to_row(row, pid),
-                        row,
-                    )
-                )(rows, incoming_pid, dst_mask)
-
-            dst_rows = jax.lax.fori_loop(0, slot_limit, _move_slot, dst_rows)
-            red_session_pids = red_session_pids.at[dst].set(dst_rows)
-
-            dst_abstract_rows = red_session_abstract_pids[dst]
-
-            def _move_abstract_slot(slot, rows):
-                # CybORG converts ALL reassigned sessions to RedAbstractSession,
-                # so copy from src_pid_rows (all PIDs), not just abstract ones.
-                incoming_pid = src_pid_rows[:, slot]
-                return jax.vmap(
-                    lambda row, pid, do_assign: jnp.where(
-                        do_assign & (pid >= 0),
-                        append_pid_to_row(row, pid),
-                        row,
-                    )
-                )(rows, incoming_pid, dst_mask)
-
-            dst_abstract_rows = jax.lax.fori_loop(0, slot_limit, _move_abstract_slot, dst_abstract_rows)
-            red_session_abstract_pids = red_session_abstract_pids.at[dst].set(dst_abstract_rows)
-
-            dst_priv_rows = red_session_privileged_pids[dst]
-            priv_max_slot_by_host = jnp.max(jnp.where(src_priv_pid_rows >= 0, slot_indices[None, :], -1), axis=1) + 1
-            priv_slot_limit = jnp.clip(
-                jnp.max(jnp.where(dst_mask, priv_max_slot_by_host, 0)),
-                0,
-                MAX_TRACKED_SESSION_PIDS,
-            )
-
-            def _move_priv_slot(slot, rows):
-                incoming_pid = src_priv_pid_rows[:, slot]
-                return jax.vmap(
-                    lambda row, pid, do_assign: jnp.where(
-                        do_assign & (pid >= 0),
-                        append_pid_to_row(row, pid),
-                        row,
-                    )
-                )(rows, incoming_pid, dst_mask)
-
-            dst_priv_rows = jax.lax.fori_loop(0, priv_slot_limit, _move_priv_slot, dst_priv_rows)
-            red_session_privileged_pids = red_session_privileged_pids.at[dst].set(dst_priv_rows)
+    red_session_count = jnp.where(outgoing, 0, session_counts) + incoming_counts(session_counts)
+    moved_abstract = incoming_counts(state.red_abstract_session_count)
+    red_abstract_session_count = jnp.where(outgoing, 0, state.red_abstract_session_count) + moved_abstract
+    # The server's cumulative counter only grows, even when sessions move away.
+    red_server_session_count = state.red_server_session_count + jnp.sum(moved_abstract, axis=1, dtype=jnp.int32)
+    suspicious = state.red_suspicious_process_count
+    red_suspicious_process_count = jnp.where(outgoing, 0, suspicious) + incoming_counts(suspicious)
+    moved_privilege = jnp.max(jnp.where(outgoing, state.red_privilege, 0), axis=0)
+    red_privilege = jnp.maximum(
+        jnp.where(outgoing, 0, state.red_privilege), jnp.where(reassigned_hosts, moved_privilege, 0)
+    )
+    ranks = state.red_abstract_host_rank
+    moved_ranks = jnp.min(jnp.where(outgoing, ranks, ABSTRACT_RANK_NONE), axis=0)
+    red_abstract_host_rank = jnp.minimum(
+        jnp.where(outgoing, ABSTRACT_RANK_NONE, ranks), jnp.where(reassigned_hosts, moved_ranks, ABSTRACT_RANK_NONE)
+    )
+    red_session_pids, red_session_abstract_pids, red_session_privileged_pids = _transfer_pids(
+        state, outgoing, host_owner, reassigned_hosts
+    )
+    first_reassign_anchor = _first_transferred_host(outgoing, reassigned_hosts, ranks)
+    red_discovered = state.red_discovered_hosts | reassigned_hosts
 
     red_sessions = red_session_count > 0
     newly_active = ~state.red_agent_active & jnp.any(red_sessions, axis=1)
@@ -243,7 +180,6 @@ def reassign_cross_subnet_sessions(state: SimulatorState, const: SimulatorConst)
     # (e.g. source 0's next_rank=3, source 4's next_rank=0 — the lower-numbered
     # source should win regardless of rank values).  first_reassign_anchor tracks
     # exactly which host CybORG would assign ident=0 to.
-    newly_active = ~state.red_agent_active & jnp.any(red_sessions, axis=1)
     for r in range(NUM_RED_AGENTS):
         override = first_reassign_anchor[r]
         override_idx = jnp.clip(override, 0, red_sessions.shape[1] - 1)
