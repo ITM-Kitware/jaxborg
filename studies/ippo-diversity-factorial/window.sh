@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 007
+root=$1
+end=$2
+python=$3
+if [[ "$end" == summary ]]; then
+    export JAX_PLATFORMS=cpu PYTHONDONTWRITEBYTECODE=1
+    exec "$python" studies/ippo-diversity-factorial/summarize.py "$root" "$root/summary.csv"
+fi
+: "${SLURM_ARRAY_TASK_ID:?}" "${SLURM_JOB_ID:?}" "${CUDA_VISIBLE_DEVICES:?}"
+source "${JAXBORG_STORE_ENV:-$HOME/jaxborg-exp/shared/store.env}"
+source scripts/jax_env.sh
+export PYTHONPATH="$PWD/src:$PWD" PYTHONDONTWRITEBYTECODE=1 JAX_PLATFORMS=cuda
+export JAXBORG_MLFLOW_EXPERIMENT=ippo-diversity-factorial
+export JAXBORG_SKIP_POST_TRAINING_EVAL=1 XLA_PYTHON_CLIENT_PREALLOCATE=false
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+export TMPDIR="$root/tmp/$SLURM_JOB_ID" JAX_COMPILATION_CACHE_DIR="$root/cache"
+mkdir -p "$TMPDIR" "$JAX_COMPILATION_CACHE_DIR"
+if [[ "$end" == score ]]; then
+    exec "$python" studies/ippo-diversity-factorial/score.py "$root" "$SLURM_ARRAY_TASK_ID"
+fi
+if [[ "$end" == check ]]; then
+    exec "$python" "studies/ippo-diversity-factorial/check_resume.py" "$root" "$SLURM_ARRAY_TASK_ID"
+fi
+exec "$python" "studies/ippo-diversity-factorial/window.py" "$root" "$end" "$SLURM_ARRAY_TASK_ID"
