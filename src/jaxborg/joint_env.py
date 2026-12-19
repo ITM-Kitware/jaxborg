@@ -63,6 +63,15 @@ def force_sleep_for_unavailable_actions(
     return out
 
 
+def _training_groups(reset, keys, topology_key, primary_envs):
+    """Sample the primary and supplemental training maps independently without replacement."""
+    if primary_envs is None:
+        return reset(slice(None), keys, topology_key)
+    parts = (slice(0, primary_envs), slice(primary_envs, None))
+    groups = [reset(part, keys[part], jax.random.fold_in(topology_key, i)) for i, part in enumerate(parts)]
+    return jax.tree.map(lambda a, b: jnp.concatenate((a, b)), *groups)
+
+
 class JointPolicyCC4Env(MultiAgentEnv):
     """Policy-facing CC4 env for simultaneous learned Blue and Red play."""
 
@@ -131,10 +140,12 @@ class JointPolicyCC4Env(MultiAgentEnv):
         _, env_state = self._env.reset(key)
         return self.get_obs(env_state), env_state
 
-    @partial(jax.jit, static_argnums=[0])
-    def reset_batch(self, keys: chex.Array, topology_key: chex.PRNGKey):
+    @partial(jax.jit, static_argnums=[0], static_argnames=("primary_envs",))
+    def reset_batch(self, keys: chex.Array, topology_key: chex.PRNGKey, *, primary_envs=None):
         """Reset parallel training environments without bank-entry duplicates."""
-        _, env_state = self._env.reset_batch(keys, topology_key)
+        _, env_state = _training_groups(
+            lambda _, batch, key: self._env.reset_batch(batch, key), keys, topology_key, primary_envs
+        )
         return jax.vmap(self.get_obs)(env_state), env_state
 
     def reset_at_topology(
@@ -194,8 +205,8 @@ class JointPolicyCC4Env(MultiAgentEnv):
         )
         return obs, next_state, rewards, dones, info
 
-    @partial(jax.jit, static_argnums=[0])
-    def step_batch(self, keys, states, actions, topology_key=None):
+    @partial(jax.jit, static_argnums=[0], static_argnames=("primary_envs",))
+    def step_batch(self, keys, states, actions, topology_key=None, *, primary_envs=None):
         """Batched ``step`` with reset work behind one scalar conditional.
 
         Training episodes normally end together, so reset state/observations
@@ -212,7 +223,12 @@ class JointPolicyCC4Env(MultiAgentEnv):
             if topology_key is None:
                 reset_states = jax.vmap(self._env._reset_state)(next_states, split_keys[:, 1])
             else:
-                reset_states = self._env._reset_state_batch(next_states, split_keys[:, 1], topology_key)
+
+                def reset_group(part, batch, key):
+                    group = jax.tree.map(lambda x: x[part], next_states)
+                    return self._env._reset_state_batch(group, batch, key)
+
+                reset_states = _training_groups(reset_group, split_keys[:, 1], topology_key, primary_envs)
             reset_obs = jax.vmap(self.get_obs)(reset_states)
 
             def select(reset_value, step_value):

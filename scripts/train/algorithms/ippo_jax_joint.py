@@ -603,6 +603,23 @@ def make_joint_train(
         if preserve_red_batch
         else slice(0, num_envs)
     )
+    frozen = tuple(base.get("FROZEN_RED_WEIGHTS", ()))
+    if frozen:
+        if (
+            trainable_teams != TEAMS
+            or constraint
+            or population
+            or base.get("ADAPTIVE_UPDATES")
+            or any(is_recurrent(net) or has_centralized_critic(net) for net in networks.values())
+            or num_envs % (2 * len(frozen))
+            or num_steps != base["TRAIN_VARIANT"].num_steps
+        ):
+            raise ValueError("Frozen mixtures require full episodes, feedforward joint IPPO and equal frozen quotas")
+        # Only the middle half-batch uses fixed policies. Neither its actions nor
+        # its returns enter the learning Red's optimizer or reward normalization.
+        half = num_envs // 2
+        rollout_envs = num_envs + half
+        red_indices = jnp.concatenate((jnp.arange(half), jnp.arange(num_envs, rollout_envs)))
     team_slices = {
         "blue": slice(0, num_envs),
         "red": red_indices,
@@ -666,15 +683,17 @@ def make_joint_train(
     # ticks. Small external/test environments may expose only scalar step.
     scalar_or_batched_step = env.step_batch if use_batched_reset and hasattr(env, "step_batch") else jax.vmap(env.step)
 
+    groups = {"primary_envs": num_envs} if frozen else {}
+
     def step_batch(keys, states, actions, topology_key):
         if topology_bank and hasattr(env, "step_batch"):
-            return env.step_batch(keys, states, actions, topology_key)
+            return env.step_batch(keys, states, actions, topology_key, **groups)
         return scalar_or_batched_step(keys, states, actions)
 
     reset_key, topology_key = jax.random.split(jax.random.PRNGKey(int(base["SEED"])))
     reset_keys = jax.random.split(reset_key, rollout_envs)
     if (topology_bank or population is not None or scripted_red is not None) and hasattr(env, "reset_batch"):
-        init_obs, init_env_state = env.reset_batch(reset_keys, topology_key)
+        init_obs, init_env_state = env.reset_batch(reset_keys, topology_key, **groups)
     else:
         init_obs, init_env_state = jax.vmap(env.reset)(reset_keys)
     supplied_params = dict(initial_params or {})
@@ -788,6 +807,11 @@ def make_joint_train(
         elif adaptive_state is not None:
             raise ValueError("adaptive_state requires ADAPTIVE_UPDATES")
         rollout_number = 1 if update_idx is None else update_idx + 1
+        if frozen:
+            if update_idx is None:
+                raise ValueError("Frozen Red rotation requires the absolute update")
+            assignment_key = jax.random.fold_in(jax.random.PRNGKey(int(base["SEED"]) + 319), update_idx)
+            frozen_ids = jax.random.permutation(assignment_key, jnp.arange(half) % len(frozen))
         info_init = {key: jnp.zeros(rollout_envs, dtype=jnp.float32) for key in info_keys}
         # Truncated BPTT with the window set to the rollout. NUM_STEPS is the
         # recipe's episode_length and every env resets on the same tick, so a
@@ -861,6 +885,23 @@ def make_joint_train(
                     flat_log_prob.reshape(shape),
                     critic_obs,
                 )
+
+            if frozen:
+                red_obs, red_masks = transition_parts["red"][:2]
+                batch = slice(half, num_envs)
+                frozen_obs = red_obs[batch].reshape((-1, red_obs.shape[-1]))
+                frozen_masks = red_masks[batch].reshape((-1, red_masks.shape[-1]))
+                frozen_key = jax.random.fold_in(red_key, 1)
+                # Identical random draws across pool sizes keep action sampling
+                # paired for slots that receive the same immutable network.
+                for index, weights in enumerate(frozen):
+                    dist, _, _ = policy_step(networks["red"], weights, frozen_obs, frozen_masks)
+                    sampled = dist.sample(seed=frozen_key).reshape((half, num_agents["red"]))
+                    for j, name in enumerate(agents["red"]):
+                        current = actions[name][batch]
+                        actions[name] = (
+                            actions[name].at[batch].set(jnp.where(frozen_ids == index, sampled[:, j], current))
+                        )
 
             if learned_reference:
                 ref_obs = jnp.stack([obs[name] for name in agents["red"]], axis=1)
@@ -1200,6 +1241,19 @@ def make_joint_train(
                     }
                 )
             metrics["population"] = population_metrics
+        if frozen:
+            frozen_returns = info_sums["reward_selected"][half:num_envs]
+            stats = {
+                "shared_games": jnp.int32(half),
+                "supplemental_games": jnp.int32(half),
+                "learning_return": info_sums["reward_selected"][:half].mean(),
+                "frozen_return": frozen_returns.mean(),
+            }
+            for index in range(len(frozen)):
+                selected = frozen_ids == index
+                stats[f"opponent_{index}_games"] = selected.sum()
+                stats[f"opponent_{index}_return"] = jnp.where(selected, frozen_returns, 0).sum() / selected.sum()
+            metrics["frozen"] = stats
         if constraint is not None:
             accounting, constraint_metrics = update_multiplier(
                 alignment_state["constraint"],

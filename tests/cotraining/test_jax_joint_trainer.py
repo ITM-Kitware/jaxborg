@@ -1689,3 +1689,41 @@ def test_explicit_bonus_alignment_matches_omitted_setting(tiny_joint):
     _, actual, actual_metrics = _one_joint_update(tiny_joint, ("blue", "red"))
     _assert_tree_exact(to_state_dict(actual), to_state_dict(expected))
     _assert_tree_exact(actual_metrics, expected_metrics)
+
+
+def test_frozen_mix_preserves_learning_batch_and_uses_each_reference(tiny_joint, monkeypatch):
+    from dataclasses import replace
+
+    networks, configs = tiny_joint
+    for cfg in configs.values():
+        cfg.update(NUM_ENVS=6, TRAIN_VARIANT=replace(CC4_STOCK, num_steps=2))
+    red = networks["red"]
+    fixed = [joint.init_policy_params(red, jax.random.PRNGKey(i), 6) for i in range(3)]
+    original = _TinyJointEnv.step
+
+    def score(self, key, state, actions):
+        obs, next_state, rewards, dones, infos = original(self, key, state, actions)
+        result = actions["red_0"].astype(jnp.float32)
+        infos.update(reward_selected=result, red_reward_selected=-result)
+        rewards = {**dict.fromkeys(self.blue_agents, result), **dict.fromkeys(self.red_agents, -result)}
+        return obs, next_state, rewards, dones, infos
+
+    monkeypatch.setattr(_TinyJointEnv, "step", score)
+
+    def evaluate(pool):
+        configs["blue"]["FROZEN_RED_WEIGHTS"] = pool
+        _, obs, env_state, init, update = joint.make_joint_train(configs, networks, trainable_teams=("blue", "red"))
+        state = init(jax.random.PRNGKey(3))
+        norms = {team: joint.initial_reward_norm_state(6) for team in joint.TEAMS}
+        result = update(state, env_state, obs, jax.random.PRNGKey(7), norms, update_idx=0)
+        return result[0], result[5]
+
+    one, m1 = evaluate(fixed[:1])
+    several, m3 = evaluate(fixed)
+    _assert_tree_exact(one["red"].params, several["red"].params)
+    assert int(m1["frozen"]["opponent_0_games"]) == 3
+    assert all(int(m3["frozen"][f"opponent_{i}_games"]) == 1 for i in range(3))
+    for m in (m1, m3):
+        parts = m["frozen"]
+        expected = (parts["learning_return"] + parts["frozen_return"]) / 2
+        np.testing.assert_allclose(m["blue"]["raw_rollout_return"], expected, rtol=1e-6)

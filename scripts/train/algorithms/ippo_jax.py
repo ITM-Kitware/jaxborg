@@ -28,6 +28,7 @@ if "JAX_COMPILATION_CACHE_DIR" not in os.environ:
 os.environ.setdefault("JAX_PERSISTENT_CACHE_MIN_COMPILE_TIME_SECS", "0")
 
 import argparse
+import hashlib
 import json
 import sys
 import time
@@ -549,6 +550,23 @@ def _run_joint_training(args, recipe: dict, tag: str, save_dir: Path) -> None:
         if topology_bank:
             validate_training_topology_coverage(len(topology_bank), int(config["NUM_ENVS"]))
 
+    if "frozen_red_pool" in recipe["train"]:
+        specs = recipe["train"]["frozen_red_pool"]
+        if not specs or len({spec["sha256"] for spec in specs}) != len(specs):
+            raise ValueError("Expected distinct frozen Red checkpoints")
+        frozen = []
+        for spec in specs:
+            path = Path(spec["path"])
+            if hashlib.sha256(path.read_bytes()).hexdigest() != spec["sha256"]:
+                raise ValueError(f"Changed frozen checkpoint {path}")
+            policy = load_jax_policy(
+                path, "red", expected_obs_dim=RED_OBS_SIZE, expected_action_dim=RED_POLICY_ACTION_DIM
+            )
+            if policy.arch != team_recipe(recipe, "red")["arch"]:
+                raise ValueError(f"Frozen Red architecture mismatch at {path}")
+            frozen.append(policy.weights)
+        configs["blue"]["FROZEN_RED_WEIGHTS"] = tuple(frozen)
+
     from jaxborg.alignment_reference import prepare_alignment_reference
 
     prepare_alignment_reference(recipe, configs)
@@ -812,6 +830,8 @@ def _run_joint_training(args, recipe: dict, tag: str, save_dir: Path) -> None:
                 row[f"team.{team}.trainable"] = team in trainable_teams
             if "constraint" in metrics:
                 row.update({f"constraint.{key}": float(value) for key, value in metrics["constraint"].items()})
+            if "frozen" in metrics:
+                row.update({f"frozen.{key}": float(value) for key, value in metrics["frozen"].items()})
             if "population" in metrics:
                 row.update({f"population.{key}": float(value) for key, value in metrics["population"].items()})
                 for key in ("usable_env_steps", "usable_samples", "optimizer_steps"):
