@@ -165,6 +165,17 @@ class MatchupEvaluationContext:
         return self.cases[key]
 
 
+COMPONENTS = (
+    "reward_ria",
+    "reward_lwf",
+    "reward_asf",
+    "action_cost",
+    "impact_count",
+    "green_lwf_count",
+    "green_asf_count",
+)
+
+
 @dataclass(frozen=True)
 class MatchupEvaluation:
     blue_returns: list[float]
@@ -181,6 +192,7 @@ class MatchupEvaluation:
     episode_role_map_ids: list[str] = field(default_factory=list)
     episode_topology_fingerprints: list[str] = field(default_factory=list)
     topology_role_maps: list[dict[str, Any]] = field(default_factory=list)
+    episode_components: list[dict[str, float]] = field(default_factory=list)
 
 
 def _normalise_backend(backend: str) -> PolicyBackend:
@@ -292,6 +304,7 @@ def _jax_actions(policy: LoadedMatchupPolicy, obs, mask, key, deterministic: boo
         "deterministic",
         "use_topology_index",
         "score_cia",
+        "collect_components",
     ),
 )
 def _run_jax_matchup_episode_scan(
@@ -308,6 +321,7 @@ def _run_jax_matchup_episode_scan(
     deterministic: bool,
     use_topology_index: bool,
     score_cia: bool,
+    collect_components: bool = False,
 ) -> tuple[jax.Array, jax.Array]:
     """Compile policy inference and all simulator steps as one episode."""
 
@@ -368,7 +382,7 @@ def _run_jax_matchup_episode_scan(
         # transition. Use that first child here so bypassing auto-reset does
         # not change the established reward-only rollout RNG stream.
         transition_key, _ = jax.random.split(step_key)
-        next_obs, next_state, rewards, dones, _ = env.step_env(
+        next_obs, next_state, rewards, dones, info = env.step_env(
             transition_key,
             current_state,
             actions,
@@ -380,6 +394,8 @@ def _run_jax_matchup_episode_scan(
         else:
             cia = zero_cia
         reward = jnp.asarray(rewards[blue_agents[0]], dtype=jnp.float32)
+        if collect_components:
+            reward = jnp.stack([reward, *(info[k] for k in COMPONENTS)]).astype(jnp.float32)
         done = jnp.asarray(dones["__all__"], dtype=jnp.bool_)
         # Keyed on the pre-step activity, so the first live row after a gap is
         # the one that starts from a blank hidden state.
@@ -429,7 +445,7 @@ def _run_jax_matchup_episode_scan(
         obs,
         state,
         jnp.bool_(True),
-        jnp.float32(0.0),
+        jnp.zeros((1 + len(COMPONENTS),) if collect_components else (), dtype=jnp.float32),
         zero_cia,
         jnp.int32(0),
         {
@@ -497,6 +513,7 @@ def _run_jax_matchup_episodes_batched(
     batch_size: int | None = None,
     progress: bool = False,
     progress_label: str = "",
+    components: list[dict[str, float]] | None = None,
 ) -> tuple[list[float], list[list[float]]]:
     """Evaluate many episodes per compiled call via ``jax.vmap``.
 
@@ -523,6 +540,7 @@ def _run_jax_matchup_episodes_batched(
         deterministic=deterministic,
         use_topology_index=use_topology_index,
         score_cia=score_cia,
+        collect_components=components is not None,
     )
     # Weights are shared across the batch; keys, topologies and role maps vary.
     batched = jax.vmap(scan, in_axes=(None, None, 0, 0, 0))
@@ -558,6 +576,9 @@ def _run_jax_matchup_episodes_batched(
             )
         reward_batch, cia_batch = jax.device_get((reward_batch, cia_batch))
         valid = stop - start
+        if components is not None:
+            components.extend(dict(zip(COMPONENTS, map(float, row[1:]), strict=True)) for row in reward_batch[:valid])
+            reward_batch = reward_batch[:, 0]
         rewards.extend(float(value) for value in np.asarray(reward_batch)[:valid])
         if score_cia:
             cia_scores.extend([float(value) for value in row] for row in np.asarray(cia_batch)[:valid])
@@ -755,6 +776,7 @@ def evaluate_matchup(
     topology_sampling: str = "exhaustive",
     cia: Mapping[str, Any] | None = None,
     context: MatchupEvaluationContext | None = None,
+    collect_components: bool = False,
 ) -> MatchupEvaluation:
     """Evaluate independently sourced learned policies in the JAX simulator.
 
@@ -798,6 +820,9 @@ def evaluate_matchup(
     # becomes prohibitively expensive for exhaustive held-out evaluations.
     env = context.environment(variant, topology_paths)
 
+    components = [] if collect_components else None
+    if collect_components and (backend_name != "jax" or not _supports_batched_eval(env)):
+        raise ValueError("Per-episode components require JAX scan evaluation")
     blue_returns = []
     episode_seeds = []
     episode_topology_paths: list[str | None] = []
@@ -836,6 +861,7 @@ def evaluate_matchup(
                 role_arrays=[case.role_array for case in cases],
                 deterministic=deterministic,
                 progress=progress,
+                components=components,
             )
         else:
             for idx, case in enumerate(cases, start=1):
@@ -890,6 +916,7 @@ def evaluate_matchup(
                 role_arrays=None,
                 deterministic=deterministic,
                 progress=progress,
+                components=components,
             )
         else:
             for idx, (episode_seed, topology_index, topology_label) in enumerate(plan, start=1):
@@ -934,6 +961,7 @@ def evaluate_matchup(
         episode_role_map_ids=episode_role_map_ids,
         episode_topology_fingerprints=episode_topology_fingerprints,
         topology_role_maps=topology_role_maps,
+        episode_components=components or [],
     )
 
 
