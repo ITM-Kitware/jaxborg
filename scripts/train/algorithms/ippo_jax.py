@@ -522,6 +522,8 @@ def _export_checkpoint(save_dir, tag, recipe, seed, env_steps, is_final, train_r
             "train_run_id": train_run_id,
         },
     )
+    if os.environ.get("JAXBORG_SHARED_CHECKPOINTS") == "1":
+        path.chmod(0o640)
     sidecar_name = f"recipe_{tag}.yaml" if is_final else f"recipe_checkpoint_{env_steps}.yaml"
     sidecar = write_sidecar(
         save_dir / sidecar_name,

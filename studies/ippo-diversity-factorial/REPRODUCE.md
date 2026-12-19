@@ -18,7 +18,7 @@ Use the same assignment at both map counts. In the pool, shuffle 16 games per Re
 
 ## Assemble the inputs
 
-Use a clean checkout, a Python environment with project dependencies, and a shared filesystem visible to Slurm workers. Run from the repository root. Set ARCHIVE to a directory with these subtrees, LAYOUTS to the snapshot directory, STUDY_ROOT to a writable evidence directory outside Git and TRIAL to a fresh short alphanumeric name. Set JAXBORG_STORE_ENV to an absolute path to a shell file configuring the shared experiment directory and MLflow store. Export it to Slurm.
+Use a clean checkout, a Python environment with project dependencies, and a shared filesystem visible to Slurm workers. Run from the repository root. Set ARCHIVE to a directory with these subtrees, LAYOUTS to the snapshot directory, STUDY_ROOT to a writable evidence directory outside Git and TRIAL to a fresh short alphanumeric name. Set JAXBORG_STORE_ENV to an absolute path to a shell file configuring the shared experiment directory and MLflow store. Export it to Slurm. Use a store restricted to the study group. Training workers set JAXBORG_SHARED_CHECKPOINTS=1 to give that group read access to new weights and restart snapshots across allocations.
 
 | Relative input | Required checkpoints | Use |
 | --- | --- | --- |

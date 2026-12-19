@@ -112,6 +112,8 @@ def save_training_checkpoint(
     try:
         with tempfile.NamedTemporaryFile(dir=path.parent, prefix=f".{path.name}.", delete=False) as file:
             temporary = Path(file.name)
+            if os.environ.get("JAXBORG_SHARED_CHECKPOINTS") == "1":
+                os.fchmod(file.fileno(), 0o640)
             file.write(data)
             file.flush()
             os.fsync(file.fileno())
