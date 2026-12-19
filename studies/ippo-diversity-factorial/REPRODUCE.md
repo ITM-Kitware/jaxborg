@@ -50,7 +50,7 @@ sbatch --partition=community --array=0,3%2 --cpus-per-task=8 --mem=48G \
   "$study/window.sh" "$root" check "$(command -v python)"
 ```
 
-Each task compares the full serialized state after two uninterrupted updates with one update followed by a restart and a second update. It also checks realized opponent counts. Use the same interpreter, dependencies and trainer for production.
+Each task compares the full serialized state after two uninterrupted updates with one update followed by a restart and a second update. It also checks realized opponent counts. The [Slurm entry point](window.sh) requests deterministic GPU operations and disables XLA kernel autotuning during training. Preserve those settings at every restart. Use the same interpreter, dependencies and trainer for production.
 
 ## Submit and adjust concurrency
 

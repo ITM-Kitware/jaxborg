@@ -20,6 +20,9 @@ mkdir -p "$TMPDIR" "$JAX_COMPILATION_CACHE_DIR"
 if [[ "$end" == score ]]; then
     exec "$python" studies/ippo-diversity-factorial/score.py "$root" "$SLURM_ARRAY_TASK_ID"
 fi
+# Keep kernel selection consistent across fresh and resumed training processes.
+export XLA_FLAGS="${XLA_FLAGS:-} --xla_gpu_deterministic_ops=true --xla_gpu_autotune_level=0"
+export CUBLAS_WORKSPACE_CONFIG=:4096:8
 if [[ "$end" == check ]]; then
     exec "$python" "studies/ippo-diversity-factorial/check_resume.py" "$root" "$SLURM_ARRAY_TASK_ID"
 fi

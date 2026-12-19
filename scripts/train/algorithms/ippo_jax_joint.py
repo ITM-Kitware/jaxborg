@@ -714,6 +714,9 @@ def make_joint_train(
                 tx=_make_optimizer(cfg),
                 **({"ppo_updates": jnp.int32(0)} if population is not None or constraint is not None else {}),
             )
+            if frozen:
+                # Match the explicit int32 counter restored from the full-state checkpoint.
+                states[team] = states[team].replace(step=jnp.int32(0))
         return states
 
     updaters = {
