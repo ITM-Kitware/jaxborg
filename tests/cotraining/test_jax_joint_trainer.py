@@ -350,7 +350,17 @@ def test_adaptive_red_updates_freeze_optimizer_and_use_current_raw_return(tiny_j
 
 
 @pytest.mark.parametrize(
-    "mode", ["annealed", "lstm", "adaptive_population", "frozen_red", "mappo", "recurrent_mappo", "blue_fsm"]
+    "mode",
+    [
+        "annealed",
+        "lstm",
+        "adaptive_population",
+        "window_population",
+        "frozen_red",
+        "mappo",
+        "recurrent_mappo",
+        "blue_fsm",
+    ],
 )
 def test_training_resume_matches_uninterrupted_run(tiny_joint, monkeypatch, tmp_path, mode):
     from jaxborg.training_resume import LATEST_CHECKPOINT, select_training_resume
@@ -377,6 +387,7 @@ def test_training_resume_matches_uninterrupted_run(tiny_joint, monkeypatch, tmp_
             "window_blue_updates": 2,
             "max_frozen_blue_rollouts": 2,
         }
+    if mode in ("adaptive_population", "window_population"):
         population = _population_test_config(preserve=True)
         monkeypatch.setattr(joint, "PopulationCC4Env", lambda variant, settings, **kw: _TinyPopulationEnv(settings))
         for config in configs.values():
@@ -385,7 +396,7 @@ def test_training_resume_matches_uninterrupted_run(tiny_joint, monkeypatch, tmp_
         config.update(
             TOTAL_TIMESTEPS=4 * config["NUM_ENVS"] * config["NUM_STEPS"],
             UPDATE_EVERY=2 if team == "red" else 1,
-            CHECKPOINT_EVERY_UPDATES=2,
+            CHECKPOINT_EVERY_UPDATES=3 if mode == "window_population" else 2,
             NORM_REWARDS=True,
             ANNEAL_LR=mode == "annealed",
         )
@@ -461,8 +472,12 @@ def test_training_resume_matches_uninterrupted_run(tiny_joint, monkeypatch, tmp_
         return env, obs, env_state, init, record_update
 
     monkeypatch.setattr(trainer, "make_joint_train", make_train)
-    with pytest.raises(RuntimeError, match="interrupted"):
-        trainer._run_joint_training(SimpleNamespace(seed=42), recipe, "tiny_resume", interrupted)
+    if mode == "window_population":
+        trainer._run_joint_training(SimpleNamespace(seed=42, stop_after_update=2), recipe, "tiny_resume", interrupted)
+        assert not (interrupted / "model_tiny_resume.safetensors").exists()
+    else:
+        with pytest.raises(RuntimeError, match="interrupted"):
+            trainer._run_joint_training(SimpleNamespace(seed=42), recipe, "tiny_resume", interrupted)
     assert select_training_resume(interrupted, recipe, 42, rollout_steps, 4, "latest").completed_updates == 2
     if mode == "frozen_red":
         opponent.unlink()

@@ -564,6 +564,9 @@ def _run_joint_training(args, recipe: dict, tag: str, save_dir: Path) -> None:
         resume_request(recipe, getattr(args, "resume", None)),
     )
     start_update = resume.completed_updates if resume is not None else 0
+    stop = getattr(args, "stop_after_update", None)
+    if stop is not None and not start_update < stop <= num_updates:
+        raise ValueError(f"Expected a stopping update in ({start_update}, {num_updates}], got {stop}")
     opponent_paths = {} if resume is not None else resolve_train_opponents(recipe, backend="jax", exp_dir=EXP_DIR)
     dims = {
         "blue": (recipe_blue_obs_size(recipe), BLUE_ALLOW_TRAFFIC_END),
@@ -855,7 +858,8 @@ def _run_joint_training(args, recipe: dict, tag: str, save_dir: Path) -> None:
             previous_steps = update_idx * num_steps * num_envs
             eval_due = checkpoint_evaluator.due(previous_steps, env_steps, final=is_final)
             periodic_checkpoint = checkpoint_every > 0 and (update_idx + 1) % checkpoint_every == 0
-            if periodic_checkpoint or is_final or eval_due:
+            pause = update_idx + 1 == stop and not is_final
+            if periodic_checkpoint or is_final or eval_due or pause:
                 checkpoint_path, sidecar_path = export_checkpoint(env_steps, is_final)
                 if eval_due:
                     print(
@@ -880,6 +884,11 @@ def _run_joint_training(args, recipe: dict, tag: str, save_dir: Path) -> None:
                         if not is_final and not periodic_checkpoint:
                             checkpoint_path.unlink(missing_ok=True)
                             sidecar_path.unlink(missing_ok=True)
+            if pause:
+                mlflow.log_metrics({"paused_after_update": stop}, step=env_steps)
+                mlflow.end_run()
+                print(f"Saved full training state at update {stop}/{num_updates}", flush=True)
+                return
 
     elapsed = time.perf_counter() - start
     sps = (num_updates - start_update) * num_steps * num_envs / elapsed if elapsed > 0 else 0.0
@@ -910,6 +919,11 @@ def main(*, expected_algorithm: str | None = None):
     parser.add_argument("--tag", type=str, default=None, help="Run tag (defaults to <recipe>_seed<n>)")
     parser.add_argument("--total-timesteps", type=int, default=None, help="Override recipe.train.total_timesteps")
     parser.add_argument("--num-envs", type=int, default=None, help="Override recipe.jax.num_envs")
+    parser.add_argument(
+        "--stop-after-update",
+        type=int,
+        help="Save joint training state and exit at this absolute update without shortening the learning schedule",
+    )
     parser.add_argument("--reference-manifest", help="Override the constraint reference manifest; supports {seed}")
     parser.add_argument(
         "--resume",
@@ -927,6 +941,8 @@ def main(*, expected_algorithm: str | None = None):
     teams = training_teams(recipe)
     learned_red = "red" in teams or bool(recipe.get("train", {}).get("opponents", {}).get("red"))
     joint_rollout = learned_red or bool(recipe.get("train", {}).get("scripted_red"))
+    if args.stop_after_update is not None and not joint_rollout:
+        parser.error("--stop-after-update requires the joint trainer")
     blue_module = _network_from_arch(team_recipe(recipe, "blue")["arch"], BLUE_ALLOW_TRAFFIC_END)
     red_module = _network_from_arch(team_recipe(recipe, "red")["arch"], RED_POLICY_ACTION_DIM)
     modules = {"blue": blue_module, "red": red_module}
