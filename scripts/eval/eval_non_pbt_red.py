@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Evaluate PBT Blue checkpoints against held-out non-PBT, non-diverse Reds."""
+"""Evaluate PBT Blue checkpoints against held-out non-PBT Reds trained on one or 100 topologies."""
 
 # ruff: noqa: E402
 import sys

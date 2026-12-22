@@ -1,12 +1,14 @@
-# JAX PBT: opponent percentages are sampled per episode.
+# JAX PBT: stratified 50/50 primary slots, supplement only Red's shortfall.
 meta:
   name: cotraining_mappo_env_diversity_unaligned_pbt_5050
   source: cotraining_mappo_env_diversity_unaligned
   added: '2026-12-07'
-  notes: 'Unaligned PBT: 50% learned Red / 50% FSM per episode. Both teams learn; Red updates only on learned-opponent
-    episodes. No CIA shaping or targeted CIA opponents during training. Matches the current 70M control budget
-    (69.984M realized), 450-feature observations and PPO settings. Evaluate all seven Blue checkpoints against
-    other-seed non-diverse non-PBT Reds.'
+  notes: >-
+    MAPPO with 450 Blue inputs and 100 training topologies.
+    Blue faces the co-trained Red in 48 of 96 games and FSM in the other 48.
+    Red reuses the 48 co-trained games and adds 48 supplemental games per rollout.
+    The 70M budget yields 69,984,000 Blue steps and 34,992,000 supplemental steps.
+    Evaluate seven checkpoints against other-seed non-PBT Reds trained on one and 100 topologies.
 algorithm: mappo
 cage4_enhanced_obs: true
 mlflow:
@@ -77,7 +79,7 @@ train:
   alignment_reward_type: bonus
   opponent_population:
     enabled: true
-    preserve_red_batch_size: false
+    preserve_red_batch_size: true
     blue:
     - opponent: cotrained
       percentage: 50
@@ -132,6 +134,9 @@ eval:
     - cia_c
     - cia_i
     - cia_a
+    - aggressive
+    - stealthy
+    - impact
     seeds: 1000-1009
     episodes_per_seed: 1
     required: true
@@ -238,6 +243,8 @@ eval:
     - '{backend}'
     - --red-path
     - '{nondiverse_red}'
+    - --mlflow-source-team
+    - blue
     - --name
     - nondiverse-red
     - --seeds
@@ -253,6 +260,21 @@ eval:
     - '{recipe}'
     - --red-recipe
     - cotraining_mappo_unaligned
+    - --red-exp-dir
+    - '{non_pbt_red_exp_dir}'
+    - --red-train-seeds
+    - '{non_pbt_red_seeds}'
+    - --max-checkpoints
+    - '7'
+  - name: diverse-non-pbt-red
+    script: scripts/eval/eval_non_pbt_red.py
+    required: true
+    args:
+    - --recipe
+    - '{recipe}'
+    - --diverse
+    - --red-recipe
+    - cotraining_mappo_env_diversity_unaligned
     - --red-exp-dir
     - '{non_pbt_red_exp_dir}'
     - --red-train-seeds

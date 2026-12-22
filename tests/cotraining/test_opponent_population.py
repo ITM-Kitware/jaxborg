@@ -7,6 +7,7 @@ import yaml
 
 from jaxborg.opponent_population import OpponentPopulationSettings
 from jaxborg.recipe import load, project_cleanrl, project_team_configs
+from jaxborg.training_resume import LATEST_CHECKPOINT, save_training_checkpoint, select_training_resume
 
 
 def population_config(preserve=False, learned=75):
@@ -161,6 +162,61 @@ def test_hmarl_and_cia_scripted_mix_has_no_learned_red_and_equal_alternatives():
     assert np.mean(samples == 1) == pytest.approx(0.5, abs=0.02)
     for opponent_id in range(2, 8):
         assert np.mean(samples == opponent_id) == pytest.approx(1 / 12, abs=0.015)
+
+
+@pytest.mark.parametrize("family", ["ippo", "mappo"])
+@pytest.mark.parametrize("diversity,count", [("", 1), ("_env_diversity", 100)])
+def test_unaligned_cotraining_5050_preserves_red_batch_and_evaluates_all_opponents(family, diversity, count):
+    recipe = load(f"cotraining_{family}{diversity}_unaligned_pbt_5050_even")
+    train = recipe["train"]
+    assert train["teams"] == "both"
+    assert train["topology_generation"]["count"] == count
+    if diversity:
+        assert recipe["eval"]["env_diversity"]["baseline_recipe"] == f"cotraining_{family}_unaligned_pbt_5050_even"
+    assert train["total_timesteps"] == 70_000_000
+    settings = OpponentPopulationSettings.from_config(train["opponent_population"])
+    assert settings.percentages == pytest.approx((50,) + (50 / 7,) * 7)
+    num_envs = recipe["jax"]["num_envs"]
+    assert settings.preserve_red_batch_size
+    assert settings.primary_learned_envs(num_envs) == settings.supplemental_envs(num_envs) == 48
+
+    suite = recipe["eval"]["checkpoint_scripted_reds"]
+    assert suite["enabled"] and suite["required"] and suite["include_final"]
+    assert set(suite["reds"]) == {"fsm", "cia_c", "cia_i", "cia_a", "aggressive", "stealthy", "impact"}
+    rollout_steps = num_envs * train["episode_length"]
+    stride = rollout_steps * recipe["jax"]["checkpoint_every_updates"]
+    assert suite["every_steps"] == recipe["mlflow"]["checkpoint_eval"]["every_steps"] == stride
+    final_step = train["total_timesteps"] // rollout_steps * rollout_steps
+    assert final_step == 69_984_000 == 9 * stride
+    for name in ("cross_seed_play", "play_priors", "cross_play"):
+        assert recipe["eval"][name]["max_checkpoints"] == 9
+
+
+@pytest.mark.parametrize("family", ["ippo", "mappo"])
+@pytest.mark.parametrize("diversity", ["", "_env_diversity"])
+def test_unaligned_cotraining_5050_can_extend_budget(tmp_path, family, diversity):
+    recipe = load(f"cotraining_{family}{diversity}_unaligned_pbt_5050_even")
+    rollout_steps = recipe["jax"]["num_envs"] * recipe["train"]["episode_length"]
+    completed = recipe["train"]["total_timesteps"] // rollout_steps
+    save_training_checkpoint(
+        tmp_path / LATEST_CHECKPOINT,
+        recipe=recipe,
+        seed=42,
+        completed_updates=completed,
+        rollout_steps=rollout_steps,
+        state={"update": completed},
+    )
+    extended = deepcopy(recipe)
+    extended["train"]["total_timesteps"] = 100_000_000
+    checkpoint = select_training_resume(
+        tmp_path,
+        extended,
+        seed=42,
+        rollout_steps=rollout_steps,
+        total_updates=extended["train"]["total_timesteps"] // rollout_steps,
+        requested="latest",
+    )
+    assert checkpoint.completed_updates == checkpoint.state["update"] == 1458
 
 
 @pytest.mark.parametrize("family", ["mappo", "ippo"])

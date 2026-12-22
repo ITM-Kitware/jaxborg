@@ -1,4 +1,4 @@
-"""PBT Blue histories versus held-out, non-diverse, non-PBT cotrained Reds."""
+"""PBT Blue histories versus held-out non-PBT Reds trained on one or 100 topologies."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ def pool_defaults():
     return str(Path(root).expanduser().resolve()), ",".join(seeds.replace(",", " ").split())
 
 
-def validate_red_recipe(recipe):
+def validate_red_recipe(recipe, *, diverse=False):
     train = recipe["train"]
     if train.get("teams") != "both" or OpponentPopulationSettings.from_config(train.get("opponent_population")):
         raise ValueError("Reference Red must be cotrained without PBT")
@@ -34,12 +34,14 @@ def validate_red_recipe(recipe):
     if train.get("reward", {}).get("name") != "default":
         raise ValueError("Reference Red must be unaligned (default reward)")
     topology = train.get("topology_generation", {})
-    if topology.get("count") != 1:
+    if diverse and topology.get("count") != 100:
+        raise ValueError("Diverse reference Red must have 100 training topologies")
+    if not diverse and topology.get("count") != 1:
         raise ValueError("Reference Red must be non-diverse (one training topology)")
 
 
-def discover_red_pool(red_recipe, exp_dir, train_seeds, *, tag="*"):
-    validate_red_recipe(red_recipe)
+def discover_red_pool(red_recipe, exp_dir, train_seeds, *, tag="*", diverse=False):
+    validate_red_recipe(red_recipe, diverse=diverse)
     seeds = tuple(train_seeds)
     if len(seeds) < 2 or len(set(seeds)) != len(seeds):
         raise ValueError("Non-PBT Red pool requires at least two distinct training seeds")
@@ -49,13 +51,13 @@ def discover_red_pool(red_recipe, exp_dir, train_seeds, *, tag="*"):
         raise ValueError(f"Missing completed non-PBT Red training seeds {missing} under {exp_dir}. {'; '.join(notes)}")
     selected = {seed: models[seed] for seed in seeds}
     for model in selected.values():
-        validate_red_recipe(model.recipe)
+        validate_red_recipe(model.recipe, diverse=diverse)
         if team_recipe(model.recipe, "red")["arch"] != team_recipe(red_recipe, "red")["arch"]:
             raise ValueError(f"Reference Red architecture differs from its control: {model.path}")
     return selected
 
 
-def build_plan(model, recipe, red_recipe, exp_dir, train_seeds, *, tag="*", max_checkpoints=7):
+def build_plan(model, recipe, red_recipe, exp_dir, train_seeds, *, tag="*", max_checkpoints=7, diverse=False):
     """Validate provenance and exclude Blue's training seed before any simulation."""
     saved = copy.deepcopy(read_sidecar(model))
     if OpponentPopulationSettings.from_config(saved["train"].get("opponent_population")) is None:
@@ -77,7 +79,7 @@ def build_plan(model, recipe, red_recipe, exp_dir, train_seeds, *, tag="*", max_
         "required": True,
     }
     projection = project_eval(saved)
-    pool = discover_red_pool(red_recipe, exp_dir, train_seeds, tag=tag)
+    pool = discover_red_pool(red_recipe, exp_dir, train_seeds, tag=tag, diverse=diverse)
     selected = {seed: red for seed, red in pool.items() if seed != saved["run"]["seed"]}
     reds = validate_cross_seed_pool(model, [red.path for red in selected.values()])
     for red in selected.values():
@@ -100,7 +102,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", help="Final PBT Blue bundle; its periodic checkpoints are included")
     parser.add_argument("--recipe", help="Evaluation recipe override; defaults to the Blue sidecar")
-    parser.add_argument("--red-recipe", required=True, help="Non-diverse, unaligned, non-PBT cotraining recipe")
+    parser.add_argument("--red-recipe", required=True, help="Unaligned, non-PBT cotraining recipe")
+    parser.add_argument(
+        "--diverse", action="store_true", help="Use Red controls trained on 100 topologies (default: one)"
+    )
     parser.add_argument(
         "--red-exp-dir",
         default=root,
@@ -126,7 +131,7 @@ def main(argv=None):
         red_recipe = load(args.red_recipe)
         train_seeds = _parse_seeds(",".join(args.red_train_seeds.replace(",", " ").split()))
         if args.check_pool:
-            pool = discover_red_pool(red_recipe, args.red_exp_dir, train_seeds, tag=args.red_tag)
+            pool = discover_red_pool(red_recipe, args.red_exp_dir, train_seeds, tag=args.red_tag, diverse=args.diverse)
             print(json.dumps({seed: red.path for seed, red in pool.items()}, indent=2))
             return
         recipe = load(args.recipe) if args.recipe else read_sidecar(args.model)
@@ -138,6 +143,7 @@ def main(argv=None):
             train_seeds,
             tag=args.red_tag,
             max_checkpoints=args.max_checkpoints,
+            diverse=args.diverse,
         )
     except (ValueError, FileNotFoundError) as exc:
         parser.error(str(exc))
@@ -149,7 +155,7 @@ def main(argv=None):
         reds,
         saved,
         output=args.output,
-        suite="non_pbt_red",
+        suite="diverse_non_pbt_red" if args.diverse else "non_pbt_red",
         opponent_provenance=provenance,
     )
 

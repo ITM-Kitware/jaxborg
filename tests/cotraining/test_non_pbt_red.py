@@ -1,5 +1,6 @@
 import copy
 import json
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -11,6 +12,7 @@ from safetensors.numpy import save_file
 from jaxborg.blue_observation_contract import enhanced_obs_version
 from jaxborg.checkpoint import read_sidecar
 from jaxborg.evaluation import non_pbt_red
+from jaxborg.evaluation.matchup_runner import MatchupEvaluation
 from jaxborg.recipe import load
 
 
@@ -122,6 +124,66 @@ def test_cli_dry_run_writes_nothing_and_execution_selects_new_suite(tmp_path, po
     }
 
 
+def test_diverse_red_pool_requires_100_training_topologies(tmp_path, pool):
+    with pytest.raises(ValueError, match="100 training topologies"):
+        non_pbt_red.discover_red_pool(pool, tmp_path, (42, 100), diverse=True)
+
+
+@pytest.mark.parametrize("family", ["ippo", "mappo"])
+@pytest.mark.parametrize("diversity", ["", "_env_diversity"])
+def test_diverse_red_cli_logs_separate_curves_for_all_requested_checkpoints(
+    tmp_path, monkeypatch, capsys, family, diversity
+):
+    recipe = load(f"cotraining_{family}{diversity}_unaligned_pbt_5050_even")
+    control = load(f"cotraining_{family}_env_diversity_unaligned")
+    for seed in (42, 100, 200):
+        write_model(tmp_path, control, seed)
+    job = next(job for job in recipe["eval"]["after_training"] if job["name"] == "diverse-non-pbt-red")
+    args = [
+        arg.format(recipe=recipe["meta"]["name"], non_pbt_red_exp_dir=tmp_path, non_pbt_red_seeds="42,100,200")
+        for arg in job["args"]
+    ]
+    non_pbt_red.main([*args, "--check-pool"])
+    assert set(json.loads(capsys.readouterr().out)) == {"42", "100", "200"}
+
+    blue = write_model(tmp_path, recipe, 42)
+    run = read_sidecar(blue)["run"]
+    stride = recipe["jax"]["checkpoint_every_updates"] * recipe["jax"]["num_envs"] * recipe["train"]["episode_length"]
+    steps = list(range(stride, run["total_steps"], stride))
+    assert len(steps) + 1 == int(args[args.index("--max-checkpoints") + 1]) == 9
+    assert run["total_steps"] == 69_984_000
+    for step in steps:
+        checkpoint = blue.with_name(f"checkpoint_{step}.safetensors")
+        checkpoint.touch()
+        checkpoint.with_name(f"recipe_{checkpoint.stem}.yaml").write_text(
+            yaml.safe_dump({"run": {**run, "total_steps": step}})
+        )
+
+    monkeypatch.setenv("JAXBORG_EXP_DIR", str(tmp_path))
+    monkeypatch.setattr("jaxborg.recipe.project_eval", lambda recipe, **kwargs: non_pbt_red.project_eval(recipe))
+    logged = {}
+
+    def evaluate(*args, **kwargs):
+        return MatchupEvaluation(blue_returns=[1.0], red_returns=[-1.0], episode_seeds=[1000], policies={})
+
+    def attach(run_id, metrics, *, step):
+        logged[step] = metrics
+
+    monkeypatch.setattr(
+        non_pbt_red,
+        "run_cross_seed_play",
+        partial(non_pbt_red.run_cross_seed_play, evaluate_fn=evaluate, attach_metrics_fn=attach),
+    )
+    non_pbt_red.main([*args, "--model", str(blue)])
+    (output,) = (tmp_path / "eval").glob("model_*_diverse_non_pbt_red_*.jsonl")
+    rows = [json.loads(line) for line in output.read_text().splitlines()]
+    summaries = [row for row in rows if row["eval_name"] == "diverse_non_pbt_red_summary"]
+    assert [row["blue_step"] for row in summaries] == [*steps, run["total_steps"]]
+    assert all(row["red_train_seeds"] == [100, 200] for row in summaries)
+    assert list(logged) == [*steps, run["total_steps"]]
+    assert all("eval.diverse_non_pbt_red.blue.mean_reward" in metrics for metrics in logged.values())
+
+
 @pytest.mark.parametrize("root", [None, "", " "])
 def test_cli_defaults_to_repository_reference_directory(tmp_path, monkeypatch, capsys, root):
     monkeypatch.chdir(tmp_path)
@@ -131,7 +193,8 @@ def test_cli_defaults_to_repository_reference_directory(tmp_path, monkeypatch, c
         monkeypatch.setenv("JAXBORG_NON_PBT_RED_EXP_DIR", root)
     calls = []
 
-    def discover(red_recipe, exp_dir, seeds, *, tag):
+    def discover(red_recipe, exp_dir, seeds, *, tag, diverse):
+        assert not diverse
         calls.append(exp_dir)
         return {}
 

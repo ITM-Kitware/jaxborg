@@ -113,7 +113,7 @@ def run_cross_seed_play(
     from jaxborg.evaluation.cia.reporting import cia_mlflow_metrics
     from jaxborg.recipe import eval_variant, project_eval
 
-    if suite not in ("cross_seed_play", "non_pbt_red"):
+    if suite not in ("cross_seed_play", "non_pbt_red", "diverse_non_pbt_red"):
         raise ValueError(f"Unknown fixed-Red evaluation suite: {suite}")
     artifact_name = suite.replace("_", "-")
     settings = CrossSeedPlaySettings.from_recipe(recipe)

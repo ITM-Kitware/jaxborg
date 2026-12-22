@@ -113,6 +113,9 @@ eval:
     - cia_c
     - cia_i
     - cia_a
+    - aggressive
+    - stealthy
+    - impact
     seeds: 1000-1009
     episodes_per_seed: 1
     required: true
