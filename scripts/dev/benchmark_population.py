@@ -26,7 +26,7 @@ from functools import partial
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-_DEFAULT_RECIPE = "cotraining_mappo_alignment_full_pbt_c"
+_DEFAULT_RECIPE = "cotraining_mappo_unaligned_pbt_5050"
 
 
 def _positive_int(value: str) -> int:

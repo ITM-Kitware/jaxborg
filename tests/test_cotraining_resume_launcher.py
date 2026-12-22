@@ -37,7 +37,7 @@ def test_pbt_launcher_resumes_then_evaluates_even_with_inherited_train_only(tmp_
         "JAXBORG_EXP_DIR": str(exp_dir),
         "JAXBORG_LOG_DIR": str(tmp_path / "logs"),
         "JAXBORG_MIN_FREE_GB": "0",
-        "JAXBORG_RECIPES": "cotraining/pbt/example",
+        "JAXBORG_RECIPES": "cotraining/pbt_initial_test/example",
         "JAXBORG_SEEDS": "42 100",
         "JAXBORG_EVAL_ONLY": "0",
         "JAXBORG_TRAIN_ONLY": "1",

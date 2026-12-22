@@ -17,6 +17,10 @@ from jaxborg.evaluation.matchup_runner import MatchupEvaluation
 from jaxborg.evaluation.post_training import run_configured_evaluations_after_training
 from jaxborg.recipe import load
 
+INITIAL_PBT_RECIPES = sorted(
+    (Path(__file__).resolve().parents[2] / "recipes/cotraining/pbt_initial_test").glob("*.yaml")
+)
+
 
 def test_config_all_documents_valid_cross_seed_settings_without_enabling_them():
     settings = CrossSeedPlaySettings.from_recipe(load("config_all"))
@@ -52,7 +56,7 @@ def _model(tmp_path, seed, recipe):
         )
         for suffix in ("", "_env_diversity")
     ]
-    + [path.stem for path in sorted((Path(__file__).resolve().parents[2] / "recipes/cotraining/pbt").glob("*.yaml"))],
+    + [path.stem for path in INITIAL_PBT_RECIPES],
 )
 def test_cotraining_pipeline_passes_every_held_out_red_to_existing_evaluator(tmp_path, monkeypatch, name):
     monkeypatch.delenv("JAXBORG_SKIP_POST_TRAINING_EVAL", raising=False)
@@ -229,10 +233,9 @@ def test_blue_history_uses_all_fixed_held_out_reds_and_logs_at_checkpoint_steps(
             assert f"eval.{suite}.red_seed_{seed}.cia.c.mean" in metrics
 
 
-def test_all_pbt_recipes_use_five_cross_seed_and_cross_play_checkpoints():
-    paths = sorted((Path(__file__).resolve().parents[2] / "recipes/cotraining/pbt").glob("*.yaml"))
-    assert len(paths) == 12
-    for path in paths:
+def test_initial_pbt_recipes_use_five_cross_seed_and_cross_play_checkpoints():
+    assert len(INITIAL_PBT_RECIPES) == 12
+    for path in INITIAL_PBT_RECIPES:
         recipe = load(str(path))
         settings = CrossSeedPlaySettings.from_recipe(recipe)
         assert settings.enabled and settings.max_checkpoints == 5

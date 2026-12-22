@@ -238,7 +238,7 @@ def test_the_rule_knob_harness_is_the_only_recipe_declaring_overrides():
 
 
 @pytest.mark.parametrize("split", ["5050", "7525"])
-@pytest.mark.parametrize("name", sorted(p.stem for p in (RECIPES_DIR / "cotraining" / "alignment").glob("*.yaml")))
+@pytest.mark.parametrize("name", sorted(p.stem for p in (RECIPES_DIR / "cotraining/alignment/bonus").glob("*.yaml")))
 def test_alignment_recipes_support_population_training(name, split, tmp_path, monkeypatch):
     monkeypatch.setattr("jaxborg.recipe._resolve_topology_bank", lambda *_args, **_kwargs: ())
     recipe = load(name)
