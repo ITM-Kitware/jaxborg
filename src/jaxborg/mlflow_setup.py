@@ -19,17 +19,41 @@ metrics that MLflow renders as time-series curves.
 from __future__ import annotations
 
 import fcntl
+import logging
 import os
 import subprocess
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from numbers import Real
 from pathlib import Path
+from time import sleep
 from typing import Any
 
 import mlflow
 
 from jaxborg.recipe import flatten_for_logging, training_teams
+
+_logger = logging.getLogger(__name__)
+
+
+def log_artifact_with_retry(
+    path: str | Path, *, artifact_path: str | None = None, mlflow_module: Any | None = None
+) -> None:
+    """Retry a single artifact copy while shared storage restores group access."""
+    tracker = mlflow if mlflow_module is None else mlflow_module
+    # Ownership can change about 20 seconds before group read permission returns.
+    # Allow a minute in total, keeping training and evaluation outside the retry.
+    delays = (1, 2, 4, 8, 15, 30)
+    for attempt in range(len(delays) + 1):
+        try:
+            tracker.log_artifact(str(path), artifact_path=artifact_path)
+            return
+        except PermissionError as exc:
+            if attempt == len(delays):
+                raise
+            delay = delays[attempt]
+            _logger.warning("MLflow permission error logging %s (%s). Retrying in %ds.", path, exc, delay)
+            sleep(delay)
 
 
 @dataclass(frozen=True)
@@ -153,8 +177,8 @@ class MlflowCheckpointEvaluator:
             raise ValueError("env_steps must be a non-negative integer")
 
         artifact_path = f"checkpoints/step-{env_steps}"
-        self._mlflow.log_artifact(str(checkpoint_path), artifact_path=artifact_path)
-        self._mlflow.log_artifact(str(sidecar_path), artifact_path=artifact_path)
+        log_artifact_with_retry(checkpoint_path, artifact_path=artifact_path, mlflow_module=self._mlflow)
+        log_artifact_with_retry(sidecar_path, artifact_path=artifact_path, mlflow_module=self._mlflow)
 
         raw_result = evaluate_fn(self.settings.episodes_per_seed)
         cia_summary = getattr(raw_result, "cia_summary", None)
@@ -274,7 +298,7 @@ def start_run(
     src = recipe.get("__source_path__")
     if src and Path(src).exists():
         try:
-            mlflow.log_artifact(src)
+            log_artifact_with_retry(src)
         except Exception:
             pass
 

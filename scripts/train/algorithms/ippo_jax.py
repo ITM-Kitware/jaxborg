@@ -64,7 +64,7 @@ from jaxborg.evaluation.jax_env_factory import make_jax_env
 from jaxborg.evaluation.training_checkpoint import evaluate_training_checkpoint
 from jaxborg.learned_red import RED_OBS_SIZE, RED_POLICY_ACTION_DIM
 from jaxborg.metrics_schema import add_team_metrics, make_row
-from jaxborg.mlflow_setup import MlflowCheckpointEvaluator, start_run
+from jaxborg.mlflow_setup import MlflowCheckpointEvaluator, log_artifact_with_retry, start_run
 from jaxborg.policies import (
     has_centralized_critic,
     init_policy_params,
@@ -702,7 +702,7 @@ def _run_joint_training(args, recipe: dict, tag: str, save_dir: Path) -> None:
             },
             train_run_id=train_run_id,
         )
-        mlflow.log_artifact(str(state_path), artifact_path="training")
+        log_artifact_with_retry(state_path, artifact_path="training")
         return paths
 
     if resume is not None:
@@ -885,13 +885,13 @@ def _run_joint_training(args, recipe: dict, tag: str, save_dir: Path) -> None:
     sps = (num_updates - start_update) * num_steps * num_envs / elapsed if elapsed > 0 else 0.0
     final_reward = float(final_metrics["game"]["blue_return"]) if final_metrics is not None else float("nan")
     mlflow.log_metrics({"wall_time_sec": elapsed, "steps_per_second": sps, "final_reward": final_reward})
-    mlflow.log_artifact(str(metrics_path))
+    log_artifact_with_retry(metrics_path)
     final_model = save_dir / f"model_{tag}.safetensors"
     sidecar = save_dir / f"recipe_{tag}.yaml"
     if final_model.exists():
-        mlflow.log_artifact(str(final_model))
+        log_artifact_with_retry(final_model)
     if sidecar.exists():
-        mlflow.log_artifact(str(sidecar))
+        log_artifact_with_retry(sidecar)
     mlflow.end_run()
     print(f"\nDone in {elapsed:.1f}s ({sps:,.0f} sps). Blue score: {final_reward:.1f}")
     print(f"Saved to: {save_dir}")
@@ -1057,7 +1057,7 @@ def main(*, expected_algorithm: str | None = None):
             state=(train_state, env_state, obs, rng, reward_norm_state),
             train_run_id=train_run_id,
         )
-        mlflow.log_artifact(str(state_path), artifact_path="training")
+        log_artifact_with_retry(state_path, artifact_path="training")
         return paths
 
     metrics_path = save_dir / "metrics.jsonl"
@@ -1170,13 +1170,13 @@ def main(*, expected_algorithm: str | None = None):
     sps = (num_updates - start_update) * num_steps * num_envs / elapsed if elapsed > 0 else 0.0
     final_reward = float(final_metric["raw_rollout_return"]) if final_metric is not None else float("nan")
     mlflow.log_metrics({"wall_time_sec": elapsed, "steps_per_second": sps, "final_reward": final_reward})
-    mlflow.log_artifact(str(metrics_path))
+    log_artifact_with_retry(metrics_path)
     final_model = save_dir / f"model_{tag}.safetensors"
     if final_model.exists():
-        mlflow.log_artifact(str(final_model))
+        log_artifact_with_retry(final_model)
     sidecar = save_dir / f"recipe_{tag}.yaml"
     if sidecar.exists():
-        mlflow.log_artifact(str(sidecar))
+        log_artifact_with_retry(sidecar)
     mlflow.end_run()
 
     print(f"\nDone in {elapsed:.1f}s ({sps:,.0f} sps). Final reward: {final_reward:.1f}")

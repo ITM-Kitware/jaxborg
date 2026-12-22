@@ -44,7 +44,7 @@ from jaxborg.constants import BLUE_OBS_SIZE
 from jaxborg.cyborg_joint import POLICY_AGENT_IDS, TEAM_SPECS, CyborgJointAdapter
 from jaxborg.evaluation.training_checkpoint import evaluate_training_checkpoint
 from jaxborg.metrics_schema import add_team_metrics, make_row
-from jaxborg.mlflow_setup import MlflowCheckpointEvaluator, start_run
+from jaxborg.mlflow_setup import MlflowCheckpointEvaluator, log_artifact_with_retry, start_run
 from jaxborg.policies import make_torch_policy
 from jaxborg.recipe import load as load_recipe
 from jaxborg.recipe import (
@@ -667,9 +667,9 @@ def train_legacy(args, recipe, cfg):
             finals["final_episode_reward_mean"] = final_reward
         finals["total_episodes"] = len(completed_rewards)
         mlflow.log_metrics(finals)
-        mlflow.log_artifact(str(metrics_path))
-        mlflow.log_artifact(str(save_dir / f"recipe_{tag}.yaml"))
-        mlflow.log_artifact(str(model_path))
+        log_artifact_with_retry(metrics_path)
+        log_artifact_with_retry(save_dir / f"recipe_{tag}.yaml")
+        log_artifact_with_retry(model_path)
         mlflow.end_run()
     except Exception as e:
         print(f"MLflow finalize warning: {e}")
@@ -1341,7 +1341,7 @@ def train_joint(args, recipe, cfg):
     try:
         mlflow.log_metrics({"final_wall_time_sec": elapsed, "final_steps_per_second": total_steps / max(elapsed, 1e-8)})
         for artifact in (metrics_path, sidecar, model_path):
-            mlflow.log_artifact(str(artifact))
+            log_artifact_with_retry(artifact)
         mlflow.end_run()
     except Exception as exc:
         print(f"MLflow finalize warning: {exc}")

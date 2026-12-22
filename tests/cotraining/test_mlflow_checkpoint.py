@@ -1,12 +1,15 @@
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import Mock, call
 
 import pytest
 
+from jaxborg import mlflow_setup
 from jaxborg.mlflow_setup import (
     CheckpointEvalSettings,
     MlflowCheckpointEvaluator,
     checkpoint_eval_due,
+    log_artifact_with_retry,
 )
 
 
@@ -35,6 +38,70 @@ class FakeMlflow:
 
     def log_metrics(self, metrics, *, step):
         self.metrics.append((metrics, step))
+
+
+@pytest.mark.parametrize(
+    ("filename", "destination"), [("model_seed200.safetensors", None), ("training_latest.msgpack", "training")]
+)
+def test_artifact_retry_survives_temporary_loss_of_group_access(monkeypatch, tmp_path, filename, destination):
+    path = tmp_path / filename
+    path.write_bytes(b"weights")
+    delays = []
+    monkeypatch.setattr(mlflow_setup, "sleep", delays.append)
+
+    def copy(source, *, artifact_path):
+        if sum(delays) < 20:
+            raise PermissionError("group access pending")
+        assert Path(source).read_bytes() == b"weights"
+
+    upload = Mock(side_effect=copy)
+    monkeypatch.setattr(mlflow_setup.mlflow, "log_artifact", upload)
+    log_artifact_with_retry(path, artifact_path=destination)
+
+    assert 20 <= sum(delays) <= 60
+    assert upload.call_args_list == [call(str(path), artifact_path=destination)] * (len(delays) + 1)
+
+
+def test_checkpoint_retries_only_the_failed_copy(monkeypatch):
+    delays = []
+    monkeypatch.setattr(mlflow_setup, "sleep", delays.append)
+    tracker = Mock()
+    tracker.log_artifact.side_effect = [None, PermissionError("busy"), None]
+    evaluate = Mock(return_value={"blue": 2, "red": -2})
+    evaluator = MlflowCheckpointEvaluator(_recipe(), mlflow_module=tracker)
+    evaluator.on_checkpoint("model.safetensors", "recipe.yaml", env_steps=100, evaluate_fn=evaluate)
+
+    assert len(delays) == 1
+    assert tracker.log_artifact.call_args_list == [
+        call("model.safetensors", artifact_path="checkpoints/step-100"),
+        call("recipe.yaml", artifact_path="checkpoints/step-100"),
+        call("recipe.yaml", artifact_path="checkpoints/step-100"),
+    ]
+    evaluate.assert_called_once_with(7)
+    tracker.log_metrics.assert_called_once()
+
+
+def test_artifact_retry_propagates_persistent_permission_error(monkeypatch):
+    delays = []
+    monkeypatch.setattr(mlflow_setup, "sleep", delays.append)
+    upload = Mock(side_effect=PermissionError("still denied"))
+    monkeypatch.setattr(mlflow_setup.mlflow, "log_artifact", upload)
+
+    with pytest.raises(PermissionError, match="still denied"):
+        log_artifact_with_retry("model.safetensors")
+
+    assert sum(delays) == 60
+    assert upload.call_count == len(delays) + 1
+
+
+def test_artifact_retry_propagates_other_errors_immediately(monkeypatch):
+    monkeypatch.setattr(mlflow_setup, "sleep", lambda _: pytest.fail("unexpected retry"))
+    upload = Mock(side_effect=FileNotFoundError("missing model"))
+    monkeypatch.setattr(mlflow_setup.mlflow, "log_artifact", upload)
+
+    with pytest.raises(FileNotFoundError, match="missing model"):
+        log_artifact_with_retry("model.safetensors")
+    upload.assert_called_once()
 
 
 def test_checkpoint_eval_settings_default_to_disabled():
