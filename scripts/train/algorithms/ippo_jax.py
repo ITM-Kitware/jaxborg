@@ -497,14 +497,19 @@ def _legacy_arch_from_sidecar(path: Path, team: str) -> dict:
 
 def _start_training_run(recipe, seed, resume):
     tags = None
+    run_id = None
     if resume is not None:
         tags = {
             "resume.checkpoint": str(resume.path.resolve()),
             "resume.completed_updates": str(resume.completed_updates),
         }
         if resume.train_run_id:
-            tags["resume.parent_run_id"] = resume.train_run_id
-    return start_run(recipe, backend="jax", seed=seed, extra_tags=tags).info.run_id
+            # Checkpoint evaluations group a continuous training history by run ID.
+            if os.environ.get("JAXBORG_RESUME_MLFLOW_RUN") == "1":
+                run_id = resume.train_run_id
+            else:
+                tags["resume.parent_run_id"] = resume.train_run_id
+    return start_run(recipe, backend="jax", seed=seed, extra_tags=tags, run_id=run_id).info.run_id
 
 
 def _export_checkpoint(save_dir, tag, recipe, seed, env_steps, is_final, train_run_id, policies):

@@ -253,35 +253,41 @@ def start_run(
     *,
     backend: str,
     seed: int,
+    run_id: str | None = None,
     extra_tags: dict[str, str] | None = None,
     extra_params: dict[str, Any] | None = None,
 ):
-    """Start an MLflow run and stamp it with recipe + git tags. Returns ActiveRun."""
+    """Start a tagged MLflow run or continue the matching checkpoint's run."""
     name = recipe.get("meta", {}).get("name", "unnamed")
     algorithm = recipe.get("algorithm", "ippo")
-    arch_name = recipe.get("arch", {}).get("name", "shared")
-
     configure(experiment=f"{algorithm}-cc4")
-    run_name = f"{algorithm}-{backend}-{name}-seed{seed}"
-    run = mlflow.start_run(run_name=run_name)
-
-    tags = {
-        "recipe.name": name,
-        "recipe.source": recipe.get("meta", {}).get("source", ""),
-        "recipe.path": str(recipe.get("__source_path__", "")),
-        "algorithm": algorithm,
-        "backend": backend,
-        "arch.name": arch_name,
-        "seed": str(seed),
-        "git.commit": _git("HEAD"),
-        "git.branch": _git("--abbrev-ref HEAD"),
-    }
+    identity = {"recipe.name": name, "algorithm": algorithm, "backend": backend, "seed": str(seed)}
+    if run_id is not None:
+        # Validate before reopening. Keep the original git tags, source artifact
+        # and immutable recipe parameters even if the resumed budget changed.
+        saved = mlflow.get_run(run_id).data.tags
+        for key, value in identity.items():
+            if saved.get(key) != value:
+                raise ValueError(f"MLflow run {run_id} does not match {key}={value}")
+        run = mlflow.start_run(run_id=run_id)
+        tags = {}
+        params = {}
+    else:
+        run = mlflow.start_run(run_name=f"{algorithm}-{backend}-{name}-seed{seed}")
+        tags = {
+            **identity,
+            "recipe.source": recipe.get("meta", {}).get("source", ""),
+            "recipe.path": str(recipe.get("__source_path__", "")),
+            "arch.name": recipe.get("arch", {}).get("name", "shared"),
+            "git.commit": _git("HEAD"),
+            "git.branch": _git("--abbrev-ref HEAD"),
+        }
+        params = {f"recipe.{k}": v for k, v in flatten_for_logging(recipe).items()}
     if extra_tags:
         tags.update(extra_tags)
-    mlflow.set_tags(tags)
+    if tags:
+        mlflow.set_tags(tags)
 
-    flat = flatten_for_logging(recipe)
-    params = {f"recipe.{k}": v for k, v in flat.items()}
     if extra_params:
         params.update(extra_params)
     # MLflow caps param values at 500 chars and rejects unknown types.
@@ -293,10 +299,11 @@ def start_run(
         if len(s) > 500:
             s = s[:497] + "..."
         safe[k] = s
-    mlflow.log_params(safe)
+    if safe:
+        mlflow.log_params(safe)
 
     src = recipe.get("__source_path__")
-    if src and Path(src).exists():
+    if run_id is None and src and Path(src).exists():
         try:
             log_artifact_with_retry(src)
         except Exception:
