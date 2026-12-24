@@ -305,7 +305,7 @@ def summarize_comparison(plan, rows):
     }
 
 
-def run_comparison(plan, output_dir, *, resume=False, evaluate_fn=None):
+def run_comparison(plan, output_dir, *, resume=False, evaluate_fn=None, reusable_rows=None):
     """Write a manifest and each matchup immediately; safely resume completed cells."""
     output = Path(output_dir).expanduser().resolve()
     canonical = json.loads(json.dumps(plan, default=str))
@@ -331,6 +331,8 @@ def run_comparison(plan, output_dir, *, resume=False, evaluate_fn=None):
         path = output / f"{matchup['id']}.json"
         if resume and path.is_file():
             row = json.loads(path.read_text())
+        elif reusable_rows and matchup["id"] in reusable_rows:
+            row = dict(reusable_rows[matchup["id"]])
         else:
             print(f"[{index}/{len(plan['matchups'])}] {matchup['id']}", flush=True)
             result = evaluate_fn(

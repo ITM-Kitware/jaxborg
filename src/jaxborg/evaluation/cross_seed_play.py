@@ -107,14 +107,22 @@ def run_cross_seed_play(
     attach_metrics_fn=None,
     suite="cross_seed_play",
     opponent_provenance=None,
+    publish=True,
+    cached_rows=None,
 ):
-    """Replay Blue history against every supplied final Red and log at Blue's steps."""
+    """Replay Blue history and optionally publish to MLflow and final-score plots.
+
+    A standalone export can supply validated pair rows keyed by (Blue step,
+    Red seed). Summaries are always rebuilt from the requested opponent pool.
+    """
     from jaxborg.checkpoint import read_sidecar
     from jaxborg.evaluation.cia.reporting import cia_mlflow_metrics
     from jaxborg.recipe import eval_variant, project_eval
 
     if suite not in ("cross_seed_play", "non_pbt_red", "diverse_non_pbt_red"):
         raise ValueError(f"Unknown fixed-Red evaluation suite: {suite}")
+    if publish and cached_rows:
+        raise ValueError("Reused pair rows require publish=False")
     artifact_name = suite.replace("_", "-")
     settings = CrossSeedPlaySettings.from_recipe(recipe)
     if not settings.enabled:
@@ -137,7 +145,7 @@ def run_cross_seed_play(
         from jaxborg.evaluation.matchup_runner import MatchupEvaluationContext, evaluate_matchup
 
         evaluate_fn = partial(evaluate_matchup, context=MatchupEvaluationContext())
-    if attach_metrics_fn is None:
+    if publish and attach_metrics_fn is None:
         from jaxborg.mlflow_setup import attach_eval_metrics
 
         attach_metrics_fn = attach_eval_metrics
@@ -167,6 +175,17 @@ def run_cross_seed_play(
             rows, metrics = [], {}
             for red in reds:
                 red_seed = red_runs[red]["seed"]
+                if cached_rows and (blue.steps, red_seed) in cached_rows:
+                    row = {
+                        **cached_rows[blue.steps, red_seed],
+                        "blue_checkpoint": str(blue.path),
+                        "red_checkpoint": str(red),
+                        "opponent_provenance": opponent_provenance,
+                    }
+                    stream.write(json.dumps(row) + "\n")
+                    stream.flush()
+                    rows.append(row)
+                    continue
                 started = time.perf_counter()
                 result = evaluate_fn(blue.path, red, **kwargs)
                 reward = mean(result.blue_returns)
@@ -227,7 +246,7 @@ def run_cross_seed_play(
                 stream.write(json.dumps(row) + "\n")
                 stream.flush()
                 rows.append(row)
-                if blue.path == final_model:
+                if publish and blue.path == final_model:
                     # Preserve single-matchup artifacts used by existing final-score plots.
                     final_row = {**row, "eval_name": artifact_name}
                     final_path = output.with_name(
@@ -257,6 +276,8 @@ def run_cross_seed_play(
             }
             stream.write(json.dumps(summary) + "\n")
             stream.flush()
+            if not publish:
+                continue
             if blue.path == final_model:
                 # The legacy final metric now averages all held-out Reds instead of being
                 # overwritten by whichever opponent happened to run last.
