@@ -18,6 +18,7 @@ METRICS = (
 
 def summarize(root, out):
     plan = read_plan(root)
+    arms = tuple(product((1, 100), (1, 3))) if "architecture" in plan else ARMS
     records = {}
     cases = {}
     for f in sorted((root / "scores").glob("*.json")):
@@ -45,28 +46,36 @@ def summarize(root, out):
             raise ValueError(f)
         records[key] = {k: mean(g[k] for g in games) for k in METRICS}
     expected = {
-        (t, r, s, a, *arm) for t, r, s, a, arm in product(("familiar", "new"), (1, 100), SEEDS, SEEDS, ARMS) if s != a
+        (t, r, s, a, *arm) for t, r, s, a, arm in product(("familiar", "new"), (1, 100), SEEDS, SEEDS, arms) if s != a
     }
     if set(records) != expected:
-        raise ValueError(f"Expected 144 matchups, found {len(records)}, missing {len(expected - set(records))}")
+        raise ValueError(
+            f"Expected {len(expected)} matchups, found {len(records)}, missing {len(expected - set(records))}"
+        )
     results = []
     for panel, red, metric in product(("familiar", "new"), (1, 100), METRICS):
         rows = []
         for s in SEEDS:
-            scores = {(m, k): mean(records[panel, red, s, r, m, k][metric] for r in SEEDS if r != s) for m, k in ARMS}
+            scores = {(m, k): mean(records[panel, red, s, r, m, k][metric] for r in SEEDS if r != s) for m, k in arms}
             a, b, c, d = (scores[k] for k in ((1, 1), (1, 3), (100, 1), (100, 3)))
             rows.append(
                 {
-                    **{f"maps{m}_frozen{k}": scores[m, k] for m, k in ARMS},
+                    **{f"maps{m}_frozen{k}": scores[m, k] for m, k in arms},
                     "maps_given_one": c - a,
                     "maps_given_pool": d - b,
                     "pool_given_one": b - a,
                     "pool_given_many": d - c,
                     "maps_vs_pool": c - b,
                     "interaction": d - c - b + a,
-                    "one_vs_pure_100": c - scores[100, 0],
-                    "pool_vs_pure_100": d - scores[100, 0],
-                    "maps_given_pure": scores[100, 0] - scores[1, 0],
+                    **(
+                        {}
+                        if "architecture" in plan
+                        else {
+                            "one_vs_pure_100": c - scores[100, 0],
+                            "pool_vs_pure_100": d - scores[100, 0],
+                            "maps_given_pure": scores[100, 0] - scores[1, 0],
+                        }
+                    ),
                 }
             )
         for contrast in rows[0]:
@@ -87,7 +96,7 @@ def summarize(root, out):
         w = csv.DictWriter(f, fieldnames=list(results[0]), lineterminator="\n")
         w.writeheader()
         w.writerows(results)
-    print("Verified 144 matchups and 15,840 games", out)
+    print(f"Verified {len(expected)} matchups and {len(expected) * 110:,} games", out)
 
 
 if __name__ == "__main__":

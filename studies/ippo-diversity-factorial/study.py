@@ -4,6 +4,7 @@ import argparse
 import fcntl
 import hashlib
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -22,12 +23,41 @@ PILOT = 418
 FINAL = 1458
 
 
-def boundaries(start, finish):
-    return [*range(start + WINDOW, finish, WINDOW), finish]
+ARCHITECTURES = ("mappo", "ippo-lstm", "mappo-lstm")
 
 
-def previous(stop):
-    sequence = [0, *boundaries(0, PILOT), *boundaries(PILOT, FINAL)]
+def defender_recipe(spec, architecture, layouts):
+    if architecture not in ARCHITECTURES:
+        raise ValueError(architecture)
+    recurrent = architecture.endswith("-lstm")
+    central = architecture.startswith("mappo")
+    arch = dict(hidden_dim=256, hidden_layers=1 if recurrent else 2, activation="tanh")
+    if recurrent:
+        arch.update(name="recurrent_mappo" if central else "recurrent", cell="lstm")
+    else:
+        arch.update(name="mappo")
+    if central:
+        arch.update(critic_input="global_state")
+        spec["algorithm"] = "mappo"
+    # Keep the policy and optimizer used by the learning Red identical across arms.
+    spec["train"]["team_overrides"] = {"blue": {"arch": arch}}
+    spec["train"]["topology_generation"]["cache_dir"] = str(layouts)
+    spec["meta"]["name"] = spec["meta"]["name"].replace("ippo_", architecture.replace("-", "_") + "_", 1)
+    return spec
+
+
+def boundaries(start, finish, window=WINDOW):
+    return [*range(start + window, finish, window), finish]
+
+
+def validate_learning(row):
+    for team in ("blue", "red"):
+        if row[f"team.{team}.updated"] != 1 or not math.isfinite(row[f"team.{team}.loss_total"]):
+            raise ValueError(f"Invalid {team} update at step {row['env_steps']}")
+
+
+def previous(stop, window=WINDOW):
+    sequence = [0, *boundaries(0, PILOT, window), *boundaries(PILOT, FINAL, window)]
     if stop not in sequence[1:]:
         raise ValueError(stop)
     return sequence[sequence.index(stop) - 1]
@@ -63,12 +93,20 @@ def build(root, *, write=False):
         raise ValueError("Three distinct frozen Reds are required")
     if {(x["maps"], x["seed"]) for x in bank["controls"]} != set(product((1, 100), SEEDS)):
         raise ValueError("Missing historical controls")
+    trial = root / "architecture.json"
+    settings = json.loads(trial.read_text()) if trial.is_file() else None
+    if settings:
+        for name, expected in settings["layouts"].items():
+            if sha(root / "layouts" / name) != expected:
+                raise ValueError(name)
     tasks = []
     for seed, maps, size in product(SEEDS, (1, 100), (1, 3)):
         # Rotate the single opponent across blocks and avoid using the Blue seed.
         opponent = reds[(SEEDS.index(seed) + 1) % len(reds)]
         pool = [opponent] if size == 1 else reds
         spec = recipe(maps, pool)
+        if settings:
+            spec = defender_recipe(spec, settings["blue"], root / "layouts")
         name = spec["meta"]["name"] + f"_seed{seed}"
         path = root / "recipes" / f"{name}.yaml"
         resolved = yaml.safe_dump(spec, sort_keys=False)
@@ -90,14 +128,15 @@ def build(root, *, write=False):
     return dict(
         revision=run("git", "rev-parse", "HEAD"),
         bank=sha(root / "bank.json"),
-        window=WINDOW,
+        **(dict(architecture=settings["blue"], inputs=sha(trial)) if settings else {}),
+        window=35 if settings else WINDOW,
         pilot=PILOT,
         final=FINAL,
         tasks=tasks,
     )
 
 
-def prepare(root, bank, layouts):
+def prepare(root, bank, layouts, architecture=None):
     if run("git", "status", "--porcelain", "-uall"):
         raise ValueError("Prepare from a clean worktree")
     records = json.loads(bank.read_text())
@@ -124,6 +163,17 @@ def prepare(root, bank, layouts):
     (root / "bank.json").write_text(json.dumps(records, indent=2) + "\n")
     for part in ("recipes", "jobs", "logs", "states"):
         (root / part).mkdir()
+    if architecture:
+        fingerprints = {}
+        for i in range(110):
+            name = f"jax_ops3_seed_{i:010}.snapshot.npz"
+            dest = root / "layouts" / name
+            if not dest.exists():
+                shutil.copyfile(layouts / name, dest)
+            fingerprints[name] = sha(dest)
+        if len(set(fingerprints.values())) != 110:
+            raise ValueError("Expected 110 distinct snapshots")
+        (root / "architecture.json").write_text(json.dumps(dict(blue=architecture, layouts=fingerprints), indent=2))
     plan = build(root, write=True)
     (root / "plan.json").write_text(json.dumps(plan, indent=2) + "\n")
     print(f"{len(plan['tasks'])} new policies, {PILOT * 48000:,} Blue steps each. No jobs submitted.")
@@ -138,7 +188,7 @@ def read_plan(root):
     return plan
 
 
-def submit(root, gpus, extend):
+def submit(root, gpus, extend, dependency=None):
     plan = read_plan(root)
     start, finish = (PILOT, FINAL) if extend else (0, PILOT)
     if extend:
@@ -156,9 +206,41 @@ def submit(root, gpus, extend):
         if last in run("squeue", "--me", "--noheader", "--format=%F").splitlines():
             raise ValueError("The initial array is still active")
     parent = None
+    first = None
+    treatment = "architecture" in plan
+    prefix = root.name if treatment else f"ippo-{root.name}"
+    if treatment and extend:
+        raise ValueError("Architecture study stops at the first-stage checkpoint")
     with path.open("x") as log:
-        for end in boundaries(start, finish):
-            name = f"ippo-{root.name}-{end}"
+        if treatment:
+            # Verify the one-map/single and many-map/pool extremes before training.
+            name = f"{prefix}-check"
+            first = parent = run(
+                "sbatch",
+                "--parsable",
+                "--partition=community",
+                "--hold",
+                "--gres=gpu:1",
+                "--cpus-per-task=8",
+                "--mem=48G",
+                "--time=01:00:00",
+                "--kill-on-invalid-dep=yes",
+                f"--array=0,3%{gpus}",
+                f"--output={root}/logs/check-%A-%a.log",
+                f"--job-name={name}",
+                f"--chdir={REPO}",
+                *([f"--dependency={dependency}"] if dependency else []),
+                str(HERE / "window.sh"),
+                str(root),
+                "check",
+                sys.executable,
+            ).split(";")[0]
+            if not first.isdecimal():
+                raise ValueError(first)
+            print(first, name, "check", sep="\t", file=log, flush=True)
+            print(first, name, flush=True)
+        for end in boundaries(start, finish, plan["window"]):
+            name = f"{prefix}-{end}"
             args = [
                 "sbatch",
                 "--parsable",
@@ -187,7 +269,7 @@ def submit(root, gpus, extend):
             print(job, name, end, sep="\t", file=log, flush=True)
             print(job, name, flush=True)
         if not extend:
-            name = f"ippo-{root.name}-score"
+            name = f"{prefix}-score"
             scoring = run(
                 "sbatch",
                 "--parsable",
@@ -197,7 +279,7 @@ def submit(root, gpus, extend):
                 "--mem=36G",
                 "--time=01:30:00",
                 "--kill-on-invalid-dep=yes",
-                f"--array=0-5%{gpus}",
+                f"--array=0-{3 if treatment else 5}%{gpus}",
                 f"--output={root}/logs/%A-%a.log",
                 f"--job-name={name}",
                 f"--chdir={REPO}",
@@ -220,7 +302,7 @@ def submit(root, gpus, extend):
                 "--time=00:10:00",
                 "--kill-on-invalid-dep=yes",
                 f"--output={root}/logs/summary-%j.log",
-                f"--job-name=ippo-{root.name}-summary",
+                f"--job-name={prefix}-summary",
                 f"--chdir={REPO}",
                 f"--dependency=afterok:{scoring}",
                 str(HERE / "window.sh"),
@@ -236,13 +318,18 @@ def submit(root, gpus, extend):
 
 
 def scale(root, gpus):
+    prefix = root.name if (root / "architecture.json").is_file() else f"ippo-{root.name}"
     # Match both the array identifier and trial name before changing a live job.
     active = set(run("squeue", "--me", "--noheader", "--format=%F|%j").splitlines())
     changes = []
     for file in sorted((root / "jobs").glob("*.tsv")):
         for line in file.read_text().splitlines():
             job, name, end = line.split("\t")
-            if not job.isdecimal() or (end != "score" and not end.isdecimal()) or name != f"ippo-{root.name}-{end}":
+            if (
+                not job.isdecimal()
+                or (end not in ("score", "check") and not end.isdecimal())
+                or name != f"{prefix}-{end}"
+            ):
                 raise ValueError(line)
             if f"{job}|{name}" in active:
                 changes.append(job)
@@ -262,7 +349,10 @@ def main():
         if mode == "prepare":
             command.add_argument("--bank", required=True, type=Path)
             command.add_argument("--layouts", required=True, type=Path)
+            command.add_argument("--architecture", choices=ARCHITECTURES)
         else:
+            if mode == "submit":
+                command.add_argument("--dependency")
             command.add_argument("--gpus", type=int, choices=(1, 2, 3), required=True)
     args = parser.parse_args()
     root = args.root.resolve()
@@ -270,14 +360,14 @@ def main():
         parser.error("Use a short alphanumeric trial directory name, optionally with hyphens")
     os.umask(0o007)
     if args.action == "prepare":
-        prepare(root, args.bank, args.layouts)
+        prepare(root, args.bank, args.layouts, args.architecture)
         return
     with (root / "jobs/control.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         if args.action == "scale":
             scale(root, args.gpus)
         else:
-            submit(root, args.gpus, args.action == "extend")
+            submit(root, args.gpus, args.action == "extend", getattr(args, "dependency", None))
 
 
 if __name__ == "__main__":

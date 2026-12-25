@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from study import FINAL, previous, read_plan, sha, sidecar
+from study import FINAL, previous, read_plan, sha, sidecar, validate_learning
 
 
 def main(root, stop, index):
@@ -15,11 +15,17 @@ def main(root, stop, index):
         raise RuntimeError("Require a Slurm GPU allocation")
     plan = read_plan(root)
     task = plan["tasks"][index]
-    start = previous(stop)
+    if "architecture" in plan:
+        for i in (0, 3):
+            verified = json.loads((root / "states" / f"verified-{i}.json").read_bytes())
+            if verified["revision"] != plan["revision"] or verified["task"] != plan["tasks"][i]:
+                raise ValueError("Missing matching restart check")
+    start = previous(stop, plan["window"])
     if index < 0:
         raise ValueError((stop, index))
     name = task["tag"]
-    directory = Path(os.environ["JAXBORG_EXP_DIR"]) / "ippo_jax" / name
+    algo = "mappo" if plan.get("architecture", "").startswith("mappo") else "ippo"
+    directory = Path(os.environ["JAXBORG_EXP_DIR"]) / f"{algo}_jax" / name
     recipe = root / "recipes" / task["recipe"]
     states = root / "states"
     prefix = states / f"{index}-{stop}"
@@ -68,6 +74,8 @@ def main(root, stop, index):
     if [r["env_steps"] for r in rows] != [i * 48000 for i in range(1, stop + 1)]:
         raise ValueError("Missing or repeated training progress")
     for row in rows:
+        if "architecture" in plan:
+            validate_learning(row)
         if (
             row["frozen.shared_games"] != 48
             or row["frozen.supplemental_games"] != 48

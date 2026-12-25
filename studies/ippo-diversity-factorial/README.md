@@ -10,6 +10,8 @@ In the [earlier population study](../population-based-training/README.md), diffe
 
 ## Methods
 
+The [architecture comparison](ARCHITECTURES.md) varies defender memory and critic inputs with the same training opponents.
+
 We train feedforward IPPO defenders (Blue) with three paired seeds per condition. In each new run, Blue plays half its games against one opponent (Red) that learns alongside it. The other half use previously trained Reds whose policies stay fixed.
 
 | Blue training maps | One frozen Red | Three frozen Reds | Only the learning Red |

@@ -46,7 +46,8 @@ def panel(root, bank, kind):
 def main(root, index):
     plan = read_plan(root)
     bank = json.loads((root / "bank.json").read_bytes())
-    maps, pool = list(product((1, 100), (0, 1, 3)))[index]
+    pools = (1, 3) if "architecture" in plan else (0, 1, 3)
+    maps, pool = list(product((1, 100), pools))[index]
     if jax.default_backend() != "gpu":
         raise RuntimeError("Batched scoring requires the requested GPU")
     os.environ["JAXBORG_EVAL_BATCH_SIZE"] = "120"

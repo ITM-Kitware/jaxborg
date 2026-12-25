@@ -11,8 +11,19 @@ fi
 : "${SLURM_ARRAY_TASK_ID:?}" "${SLURM_JOB_ID:?}" "${CUDA_VISIBLE_DEVICES:?}"
 source "${JAXBORG_STORE_ENV:-$HOME/jaxborg-exp/shared/store.env}"
 source scripts/jax_env.sh
-export PYTHONPATH="$PWD/src:$PWD" PYTHONDONTWRITEBYTECODE=1 JAX_PLATFORMS=cuda
 export JAXBORG_MLFLOW_EXPERIMENT=ippo-diversity-factorial
+if [[ -f "$root/architecture.json" ]]; then
+    export JAXBORG_MLFLOW_EXPERIMENT=diversity-architectures
+    device=${SLURM_JOB_GPUS:-$CUDA_VISIBLE_DEVICES}
+    recovery=$(nvidia-smi -i "$device" --query-gpu=gpu_recovery_action --format=csv,noheader)
+    echo "GPU $device recovery action: $recovery"
+    if [[ "$recovery" != None ]]; then
+        echo 'Holding this task for a healthy allocation.'
+        scontrol requeuehold "${SLURM_ARRAY_JOB_ID}_${SLURM_ARRAY_TASK_ID}"
+        exit 1
+    fi
+fi
+export PYTHONPATH="$PWD/src:$PWD" PYTHONDONTWRITEBYTECODE=1 JAX_PLATFORMS=cuda
 export JAXBORG_SKIP_POST_TRAINING_EVAL=1 XLA_PYTHON_CLIENT_PREALLOCATE=false
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 export TMPDIR="$root/tmp/$SLURM_JOB_ID" JAX_COMPILATION_CACHE_DIR="$root/cache"

@@ -7,7 +7,7 @@ import sys
 import time
 from pathlib import Path
 
-from study import read_plan, sha
+from study import read_plan, sha, validate_learning
 
 
 def verify(root, index):
@@ -15,7 +15,8 @@ def verify(root, index):
 
     plan = read_plan(root)
     task = plan["tasks"][index]
-    state_dir = Path(os.environ["JAXBORG_EXP_DIR"]) / "ippo_jax"
+    algo = "mappo" if plan.get("architecture", "").startswith("mappo") else "ippo"
+    state_dir = Path(os.environ["JAXBORG_EXP_DIR"]) / f"{algo}_jax"
     prefix = f"{task['tag']}_check_{os.environ['SLURM_JOB_ID']}"
     records = []
 
@@ -49,6 +50,8 @@ def verify(root, index):
         ]:
             raise ValueError(dest)
         for r in rows:
+            if "architecture" in plan:
+                validate_learning(r)
             if (
                 r["frozen.shared_games"] != 48
                 or r["frozen.supplemental_games"] != 48
