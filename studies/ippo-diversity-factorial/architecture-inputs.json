@@ -1,0 +1,176 @@
+{
+  "models": {
+    "frozen-100-42": {
+      "model": "81cb7225c61a8301a22fa024d17cc08549b95eaeaa6f6e98d896c6c371687dcb",
+      "recipe": "b6694761bc7be12690997850e866366e32fb1f85cbd383a5ab7a261ffcd6161b"
+    },
+    "frozen-100-100": {
+      "model": "e062cca765a4e2deb7e958b63e3e802327a20d22e25c2ace75ba1e3cbf42d20c",
+      "recipe": "01bdee1f331381a7e7c75f214a7f2196cbab240d7a0713fbad05d22bc454f195"
+    },
+    "frozen-100-200": {
+      "model": "e4cde698f78fe588d82a8fe44bd6fa6b882dec4266e37a6bb134c3d5232471f3",
+      "recipe": "cae848d5b70681b79dfef5e20c692d066eb67a415e805d652471ed44bb1bfcbd"
+    },
+    "controls-1-42": {
+      "model": "1438e496c8c3fd4018cace28b71c9f4df7e735db54561c61ad4ae4045af7cf3e",
+      "recipe": "6368c953d1610741feba4d3ef3c82da29af81d540eca8d208567056df39e9083"
+    },
+    "controls-1-100": {
+      "model": "58b6bc2f715936120f2a8b414685bf98d3b21a87ebc0008558b58919c50815eb",
+      "recipe": "52d3d43107893f6b0b43fb6bd230581104b797da4f6f7e9af5f15dea05375f9e"
+    },
+    "controls-1-200": {
+      "model": "1798d3ae512e167be99e5bb99ee2a897afd598566fb2512d75795196d90ebe67",
+      "recipe": "47a570ab868ec3b1311d7a17af5b484339c08227d3f7bb7047a7d8741279e8f2"
+    },
+    "controls-100-42": {
+      "model": "b1cb881796c9fa2b859429a505978e845d63b34d3f4a06a672afe89c9eb28522",
+      "recipe": "254b9cea2e78f9cf6528ba875b78838f73131a6855346b6f6efe785f7f6afe49"
+    },
+    "controls-100-100": {
+      "model": "2341b9cad1ece30d73d1b755559e0690b1c39427500cb4f7764c52f4efc99732",
+      "recipe": "219333d117dfd30fb5a83337033ad92b520fe73cda7c6f921a8be73407d1e900"
+    },
+    "controls-100-200": {
+      "model": "7772a71137c480a7b088537960a96bfac8eebfff2d183d6a82d22e7ed268eb58",
+      "recipe": "50c940a55d72f64164bc2f5a0ea9e381e42c0245ff17cc221fce3bd788476973"
+    },
+    "test-1-42": {
+      "model": "f40ec1e52e21ab4d75fce34434ad5d913793fc88f5ee25b74c236a88f0b7b7ef",
+      "recipe": "218b97de81a44937a76c69404a3265a41d32792acbd31585d0632e77a2b8f81f"
+    },
+    "test-1-100": {
+      "model": "0e925f7d622ecfc0a4a1b362cc09b299e51e9e5a5d741b787d81c6661db06e3f",
+      "recipe": "ad2339b456623ef86e12f98dff66ce3d8136b1a7db82f4a2bd1896cee02f7c38"
+    },
+    "test-1-200": {
+      "model": "7913d8c8b20e44c634c1b350079f8703565ce474951193e35dff984e230e8635",
+      "recipe": "92929a8f25ca5d7bf7b7c20ece70df10d54f63d4872debc434533076c78538b4"
+    },
+    "test-100-42": {
+      "model": "038eb565bda29645ede42fc30676face2e92dcce824374ab95735b89385d6efc",
+      "recipe": "c56ebbb460b86e091ec732340b7e9a06d16077824501c21f32b82316812e709c"
+    },
+    "test-100-100": {
+      "model": "93114f6db783b6d0cb71ded31de8f637fa07c9567ed4cfc2bc7a5ab4b777d618",
+      "recipe": "1b17b08268ed75f6dc464bdc3803f736840fc3f8687c0ded576fa6898a1b46b1"
+    },
+    "test-100-200": {
+      "model": "85714e7b72d1a9221b42b765ad45727acf4e75df2fca486f6a1d59c2e89898d5",
+      "recipe": "580f5e3600e52220664c4971d4ebfdf16e7c003b4c6ee4b4f5c115f3cc3fb7a6"
+    }
+  },
+  "layouts": {
+    "jax_ops3_seed_0000000000.snapshot.npz": "5c803803e499644ec0e205dac68ac4152dbd9430a71fadf26d4cd706f0ff3c03",
+    "jax_ops3_seed_0000000001.snapshot.npz": "4798ae34d4e0cbd021cfa7eceb574ed5a19647109554e142b71c0265a9b83a64",
+    "jax_ops3_seed_0000000002.snapshot.npz": "5fe535a8a257a55a98f8e5a4831dd76f1993aaee9b64c40fb72025d14a9187eb",
+    "jax_ops3_seed_0000000003.snapshot.npz": "4bcb011bca020267c5bf1f76372389f12c755043a278b8d7859647371a070abe",
+    "jax_ops3_seed_0000000004.snapshot.npz": "5b7ab036bf1c41f6f9cb755f5ed93d05284630db94f0f3972b2ee678e624537b",
+    "jax_ops3_seed_0000000005.snapshot.npz": "6c63e11c74564aa5699ad23a09496639030bf613ef22c7ad8c706c5576c1a670",
+    "jax_ops3_seed_0000000006.snapshot.npz": "33433e1b2f854740b3db57d57cfe1060416a4e8e83276fc41269c98f0d53011d",
+    "jax_ops3_seed_0000000007.snapshot.npz": "2b4a606e8eca7ddf0266b0633fcef77e3805e0f8eedbda356161f5b034c12878",
+    "jax_ops3_seed_0000000008.snapshot.npz": "439de3c8cf37e3fb5f4e2a3a347fb3debf4bc3cfe2b359ee75d397334deb503c",
+    "jax_ops3_seed_0000000009.snapshot.npz": "d3b7eb655e859be29c103bfb8b17f79726884e5060a110ccad7c0efb086aa50f",
+    "jax_ops3_seed_0000000010.snapshot.npz": "a1af91c9a457192a3252073e5727685fe453639a8149c0ba1c1920480794efb8",
+    "jax_ops3_seed_0000000011.snapshot.npz": "219781c49645bec242097096376d71dff3ae49f83e99c2588d4d4bc65ca607af",
+    "jax_ops3_seed_0000000012.snapshot.npz": "5006406ccd44fb6b6dd3200e935ca021cc2266dc66e2fa03422fc0c95a903d73",
+    "jax_ops3_seed_0000000013.snapshot.npz": "0f505c565b520a4cf5c5820d15114ea5b80d0c93d7f119f20b7d7ae3a7b8db3c",
+    "jax_ops3_seed_0000000014.snapshot.npz": "3664ac54bf6e0c22a6233db684e660b7148972e062674caae9ebab33b280d824",
+    "jax_ops3_seed_0000000015.snapshot.npz": "f5b2361217fe739b1dd1a61d4bd97924a944d47496e3d94073d099e298758637",
+    "jax_ops3_seed_0000000016.snapshot.npz": "f4372130fd9d906360ffbbe7f05099e9fc44b16770369d047bcac81c2f745b56",
+    "jax_ops3_seed_0000000017.snapshot.npz": "6c72a2e3be8cbdac0d93646fee10255cd2097803e7ab7ad714b8fe163db28bca",
+    "jax_ops3_seed_0000000018.snapshot.npz": "d8e3b161dfdadb4f03dd5c4ebb41832025b4c3e31cdfc983a35492320bd2eb06",
+    "jax_ops3_seed_0000000019.snapshot.npz": "bbcbf0b3b20d2bbaf896fb936eb8d66ef3916e94bc9b5acf2409226b7f301c2b",
+    "jax_ops3_seed_0000000020.snapshot.npz": "d8cec28d232479abcfe22b4de43beb7660b814c5c0df23719068782bd6c0da4e",
+    "jax_ops3_seed_0000000021.snapshot.npz": "d82ca9af52127bb22197accf8c0cfddfed53fb863df2c3cef51a29c121b04a8d",
+    "jax_ops3_seed_0000000022.snapshot.npz": "60cf6b6d6c9d033a6ddebca0f678ee71af43d86d89fed11bfa11230c804bf395",
+    "jax_ops3_seed_0000000023.snapshot.npz": "74fdbc3c7ddc50ded5a8a64551d1785b92dc8d4ead8a4acba3e9f9f17fba2cc1",
+    "jax_ops3_seed_0000000024.snapshot.npz": "3f7e20763b694b6b43f6a80f34873727f5ff605f590d848a3f6d32a40176f71b",
+    "jax_ops3_seed_0000000025.snapshot.npz": "09e4e50f4f4d9045b17bfbc1836e54dad6e4e85bf562ff318af537fece9ea477",
+    "jax_ops3_seed_0000000026.snapshot.npz": "d26612ec8bb61035b8d78f9b789aa83914d6cec6b6cfff2854e3f4b6c3014aa8",
+    "jax_ops3_seed_0000000027.snapshot.npz": "fcae3d954f6e3414526ecd25758d2c0a13ca4320416280f2a28171b2bcb0852e",
+    "jax_ops3_seed_0000000028.snapshot.npz": "62ebea745b35d12673088ed55a79a0ac549a6f62bf866da594f098feebe7be03",
+    "jax_ops3_seed_0000000029.snapshot.npz": "dbb18e6e7a76eb9ea3083d7fdc6e1f49185e54f7cec80c94a80f99964d1d4708",
+    "jax_ops3_seed_0000000030.snapshot.npz": "fef964a01e48b7e80879423cfe2ee20de3bd2ab1f6a32ab46df1a0e31c25cd3b",
+    "jax_ops3_seed_0000000031.snapshot.npz": "69627b5ca6aaffca8b1b2671ffc263ca7085a66d5a2e71b35cf85ebfca96d099",
+    "jax_ops3_seed_0000000032.snapshot.npz": "e9850d9d99717297f2488bc7d1032240798c5d2d14e58317c1b1db1cd4edc7d9",
+    "jax_ops3_seed_0000000033.snapshot.npz": "eb25b1e933c2eac0ea1dfa91501011fbc38963d131b30b3bb811d825e9357800",
+    "jax_ops3_seed_0000000034.snapshot.npz": "5585a7b4866854eee8f7fb8a9764d2983a805579f3385e2839dc61b70da26417",
+    "jax_ops3_seed_0000000035.snapshot.npz": "b0a8c21d2da5f31ffa25455b1457ae6c56b56b4235a25154eeafe0283c15af39",
+    "jax_ops3_seed_0000000036.snapshot.npz": "31dc422b82a8b5075f883fa37adb7434484ad8b119542d78e46bc74d165d64d3",
+    "jax_ops3_seed_0000000037.snapshot.npz": "2ab844bc677d7b21819697e802d47c8640a7d69948ad85752de53e18904141e7",
+    "jax_ops3_seed_0000000038.snapshot.npz": "e136507235983b2cc26489a0f6437ecdfa65b8c1d28431b0a02d871ffee41745",
+    "jax_ops3_seed_0000000039.snapshot.npz": "e4d9689c204926c8d328346fecc6854bd7dc4353ab3e7b1629ee5ec350a9aecb",
+    "jax_ops3_seed_0000000040.snapshot.npz": "8938134bfbe45c9b218c73d4e76421910c247d5b032fe6beffdd745516fb155b",
+    "jax_ops3_seed_0000000041.snapshot.npz": "1cf15d427bff70ef9a749f9d2faf38c86d09ccce2337b43428bd48976da4ff8a",
+    "jax_ops3_seed_0000000042.snapshot.npz": "960fbf7d1be2f5524ab8b25208553fe4987dcfe234df6582f16b7023cd313161",
+    "jax_ops3_seed_0000000043.snapshot.npz": "376b65bed1d10ff1184c8ad463dbc7d894ead9cd39c919dee4b6e47d19740ac4",
+    "jax_ops3_seed_0000000044.snapshot.npz": "af1079ede3778b0b8112597f71720e77157c2668e5dc1e19b198af1a3209c8d5",
+    "jax_ops3_seed_0000000045.snapshot.npz": "7fc9de6834567fb2aa7431da993e070c0656058d7efbb9ba2f073334aabf22b6",
+    "jax_ops3_seed_0000000046.snapshot.npz": "d6fac27a57cb90b3f3e5bac7738c55cf6c862ba6114f5962e3d4c2b42d3472fe",
+    "jax_ops3_seed_0000000047.snapshot.npz": "4277068fab67b7348849186a0d3fb2083467010dc5da18199d974d6988030038",
+    "jax_ops3_seed_0000000048.snapshot.npz": "4857010d8882496ee514aa5adb5b17b3a1045b45204c22b784da9da1668f271f",
+    "jax_ops3_seed_0000000049.snapshot.npz": "77750c20bd2b3412797ce625eb5bc2679ba83ef5864588221550590a0b6721a9",
+    "jax_ops3_seed_0000000050.snapshot.npz": "1b353c35d9ad824db0654416a5d39045df037d020ef2516031ccfb3316983b62",
+    "jax_ops3_seed_0000000051.snapshot.npz": "f3ba2bd8928c11ac351df3691910642f7371f7927594f6532b19fdea152b66dd",
+    "jax_ops3_seed_0000000052.snapshot.npz": "007e171a7bbffb22a89f3ca5f954600087be4551bab46116dca732dc561b3eaf",
+    "jax_ops3_seed_0000000053.snapshot.npz": "bbdfd6719a63ca5c04079e23dac7334bdfc81eaf27b140aa02632e096bc8a0d1",
+    "jax_ops3_seed_0000000054.snapshot.npz": "177372e072688bf47314aa6726c3a2a907b1550e75f734a6ca223ac7ccbfca3f",
+    "jax_ops3_seed_0000000055.snapshot.npz": "eeb8449991a6344bcd144e843acbbd9f53c06ae13d5f1d9baacf7ca8b1285373",
+    "jax_ops3_seed_0000000056.snapshot.npz": "f90c5184dfcbdb9ffce77385ebbf56df00374f074919a5cd03be0d1668913904",
+    "jax_ops3_seed_0000000057.snapshot.npz": "41d98a37af992200af8369f66ab078a86ecd2dd20585383a580da8eea791668f",
+    "jax_ops3_seed_0000000058.snapshot.npz": "6d254fd870d56a9cd24173aad9833c794946615651882ffe79e71dea1a57758a",
+    "jax_ops3_seed_0000000059.snapshot.npz": "3481bec319e4deffc58f527b2bbaa3dfaa705be84d6c87c197bae7804003c71f",
+    "jax_ops3_seed_0000000060.snapshot.npz": "3a385d66120c4c2bd51ef33ab1250a512c8f1ddb6b0db9d8f4645c10649ef0a3",
+    "jax_ops3_seed_0000000061.snapshot.npz": "75e5abda7e12010e7f0c202c396a17495cbe09f4cf70e375df29d26fb9fa515b",
+    "jax_ops3_seed_0000000062.snapshot.npz": "262508fb6d69d9ba54da665e90b21db24d22bdc38c3315f46175061825e94043",
+    "jax_ops3_seed_0000000063.snapshot.npz": "d280ee054023bffd1bb54e725a67d3fed865f5d205416ebf3afc9d4a068fc8f9",
+    "jax_ops3_seed_0000000064.snapshot.npz": "fe0106d370d1b30cb63e0d7f1427ab050c8c587fd431a29c42976012f8a378a1",
+    "jax_ops3_seed_0000000065.snapshot.npz": "1119ccf34eba2f5a5633c3d5e0934141746c0246880b32213e86f167a6adfd06",
+    "jax_ops3_seed_0000000066.snapshot.npz": "a1f4ff0f6b2744b4d19f3dd1cb3e48225098b7fb580015a0fd5da4066696024a",
+    "jax_ops3_seed_0000000067.snapshot.npz": "346d2f63073a79d1fafcfabce84265ecd950ffba9eeb02a8df6a2bed1cee7e81",
+    "jax_ops3_seed_0000000068.snapshot.npz": "ee9bb9cf69da81242039d1782cfbe0e30655ca28ec5282df68e25ddcdbd95e73",
+    "jax_ops3_seed_0000000069.snapshot.npz": "3a27b85ec802b86ca8fd2e2c0990de3dad2ec154bd3cd7fccc18b749b8b656a1",
+    "jax_ops3_seed_0000000070.snapshot.npz": "d6db640321612fa2dd16957ec605789cc4c369d9904381c63877d522c9638fc5",
+    "jax_ops3_seed_0000000071.snapshot.npz": "75d8586b58575c61ffda4ee551ceb9e306443d2184bcb7a12091d78b33bef345",
+    "jax_ops3_seed_0000000072.snapshot.npz": "7cc214923ed8a35917459f4d7909871ec80ae25f085cdd9c99653e0df0c9c2ed",
+    "jax_ops3_seed_0000000073.snapshot.npz": "30aea0469df87853a4bda0c13f30d9a22f64353566fe56cee81873a95551a2ac",
+    "jax_ops3_seed_0000000074.snapshot.npz": "e0fc1d1ae5a5499446ea07882c189d1c8ea4c4bebde4bdef616da92465d61e30",
+    "jax_ops3_seed_0000000075.snapshot.npz": "9b16ca420b4bda1fccf467f851f294b9fada1f5a33d0a3c6fdb6fad953daef60",
+    "jax_ops3_seed_0000000076.snapshot.npz": "6a470b4c3fe085bbd27a3e0ae47de8e0f0ec17c0e1ae445a8505a07d37278ae6",
+    "jax_ops3_seed_0000000077.snapshot.npz": "37e4f47c43cba9795b72262e0547d6ee382ccc218a367f9ed8ba64814b1afa48",
+    "jax_ops3_seed_0000000078.snapshot.npz": "5aea320cf2efcfdecce44d54684541149b7ebbddb59c7cfe8dcf8ed0cbc3aeca",
+    "jax_ops3_seed_0000000079.snapshot.npz": "544f1320d332b368a257c2dbfcffa8e594538f44ba43e49153136aee9340efd7",
+    "jax_ops3_seed_0000000080.snapshot.npz": "6e76f16836d67eb4a5672f59d1ac52d0379df42265b142f74d59e95dff60ebfd",
+    "jax_ops3_seed_0000000081.snapshot.npz": "bfe569621f9ab21126c86fb582fcddfb7fcebe1c0e0041fcd2e1a140e6141082",
+    "jax_ops3_seed_0000000082.snapshot.npz": "a09f179ebfef80deedf1fbe9802cec143a6d0ae950bdd3bff6d94fd3b65be001",
+    "jax_ops3_seed_0000000083.snapshot.npz": "3ce6715570adfe572f2d40349d2d7521230239aedaf49852e6d615a2baac6cfa",
+    "jax_ops3_seed_0000000084.snapshot.npz": "d7802eace9e9b1fa527226e6976d6e59bc3cc52eedadc7ea330ee6e68f0c114f",
+    "jax_ops3_seed_0000000085.snapshot.npz": "622bbd438a683464cc02a5ddfc99923f15dcb69cbe89d86ee8e7c654e6a2dbf3",
+    "jax_ops3_seed_0000000086.snapshot.npz": "09bf2ae44a72d473aa659dbdf1b1ee89db6830d195d592b71560da004f98a1ff",
+    "jax_ops3_seed_0000000087.snapshot.npz": "d5df2dd6d94291d445c49f34df080ad2074d20d7d48406d995c5cac149ec49ee",
+    "jax_ops3_seed_0000000088.snapshot.npz": "d62c204f0cea2fccf5b7b42351aec19b108ec97c648f95b6103715da71be572e",
+    "jax_ops3_seed_0000000089.snapshot.npz": "9aadc4392609770efa6b9ef229defa7bbf94f529f96850840d774827c875802a",
+    "jax_ops3_seed_0000000090.snapshot.npz": "a334013449556a298cb039a09345b9ec25eb354d56745d27db9738c9ce147b55",
+    "jax_ops3_seed_0000000091.snapshot.npz": "1a74e7e1badd2465811324646650cdd90ef0fc7e73ebca4f66d2245b7e4b0bd1",
+    "jax_ops3_seed_0000000092.snapshot.npz": "1ebd240f8f6574b15a581ab5fdc42b9e7463d2f1c9153d549b4c9d3a9f5d6c4c",
+    "jax_ops3_seed_0000000093.snapshot.npz": "a1cec080f6902e6b849f1f3e1959f8ce1d82b4eaa069b6a9b8acfe15d1870492",
+    "jax_ops3_seed_0000000094.snapshot.npz": "f3c782e3195c7ab326f1c283843453807109aa8756f63c08230bfdc0442dc2df",
+    "jax_ops3_seed_0000000095.snapshot.npz": "108b5a3d0a2540e7b287cf1a37378edaaf07895f980095e8844a499b9c1a162b",
+    "jax_ops3_seed_0000000096.snapshot.npz": "9dfa318720d576c324f09e9b43204b8cee3ba0dd9d6dcd3fd3b0473477036073",
+    "jax_ops3_seed_0000000097.snapshot.npz": "e019e57e370b5fd0bc0e30dce14aad4d7b498a887109b864160ee78765451def",
+    "jax_ops3_seed_0000000098.snapshot.npz": "7ee823b9cd2aa3ecef48e43118372c50b1872f2a4a73ee8f211e922502291adf",
+    "jax_ops3_seed_0000000099.snapshot.npz": "280634541a3c8abe29fb6746194bd944ef43d60dd8e8edb5044971d855a03c65",
+    "jax_ops3_seed_0000000100.snapshot.npz": "3174335134a2940a2a5f4629b7bdccaac0af2493d71ed11b431a9099371b38f1",
+    "jax_ops3_seed_0000000101.snapshot.npz": "e926872b70bd4c6025ed98cd3afcbb09f269808f169c8ca9dfe638b663589ca0",
+    "jax_ops3_seed_0000000102.snapshot.npz": "145b53a4db2c5d8a85fbe5a8d5f2fb1fd740fcff80ffc8ffcf1bc6c46714db8a",
+    "jax_ops3_seed_0000000103.snapshot.npz": "e37d6a4cab8b97000c2f482eda5681430080b3b06312a134da22a6b5985b9efc",
+    "jax_ops3_seed_0000000104.snapshot.npz": "632fdb0017b64c5fe0fc8cc396e8926463853bb3a1146c40f5596c2935e3283e",
+    "jax_ops3_seed_0000000105.snapshot.npz": "2dc6aa0762cf751ddcb648109209f739185a92d129103d6885b8835ea9509f2f",
+    "jax_ops3_seed_0000000106.snapshot.npz": "f18a53e05e699b2439940385a8c52e23e02d7b4c5f1f4df92cc611438f10b638",
+    "jax_ops3_seed_0000000107.snapshot.npz": "ed58dec339c6d93dabe906e014325854b30e719b2ad23aee3d001766fee250cb",
+    "jax_ops3_seed_0000000108.snapshot.npz": "4d75dc4561050315ca57cd67e382226beba14447b027a11412e4eddf6941affd",
+    "jax_ops3_seed_0000000109.snapshot.npz": "8b6cd0db1e1919e98d74726d1594b38332b23a61e52eadbc85f5abd894a13865"
+  }
+}

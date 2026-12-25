@@ -16,14 +16,14 @@ METRICS = (
 )
 
 
-def summarize(root, out):
-    plan = read_plan(root)
+def paired_results(root, plan, cases, *, check_matchup=None):
     arms = tuple(product((1, 100), (1, 3))) if "architecture" in plan else ARMS
     records = {}
-    cases = {}
     for f in sorted((root / "scores").glob("*.json")):
         entry = json.loads(f.read_bytes())
         p = entry["params"]
+        if check_matchup is not None:
+            check_matchup(p)
         panel = p["panel"]
         key = (panel, p["red_maps"], p["blue_seed"], p["red_seed"], p["blue_maps"], p["pool"])
         games = entry["games"]
@@ -92,11 +92,18 @@ def summarize(root, out):
                     seed200=v[2],
                 )
             )
+    return results
+
+
+def summarize(root, out):
+    plan = read_plan(root)
+    results = paired_results(root, plan, {})
     with out.open("x", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(results[0]), lineterminator="\n")
         w.writeheader()
         w.writerows(results)
-    print(f"Verified {len(expected)} matchups and {len(expected) * 110:,} games", out)
+    count = 96 if "architecture" in plan else 144
+    print(f"Verified {count} matchups and {count * 110:,} games", out)
 
 
 if __name__ == "__main__":

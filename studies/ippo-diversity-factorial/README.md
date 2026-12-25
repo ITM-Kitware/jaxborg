@@ -10,8 +10,6 @@ In the [earlier population study](../population-based-training/README.md), diffe
 
 ## Methods
 
-The [architecture comparison](ARCHITECTURES.md) varies defender memory and critic inputs with the same training opponents.
-
 We train feedforward IPPO defenders (Blue) with three paired seeds per condition. In each new run, Blue plays half its games against one opponent (Red) that learns alongside it. The other half use previously trained Reds whose policies stay fixed.
 
 | Blue training maps | One frozen Red | Three frozen Reds | Only the learning Red |
@@ -21,9 +19,11 @@ We train feedforward IPPO defenders (Blue) with three paired seeds per condition
 
 At 20,064,000 Blue steps, we compare mean reward against held-out Reds on map 0 and separately on ten new maps. Higher reward is better. The [reproduction guide](REPRODUCE.md) specifies the pairings, contrasts and checks.
 
+The [architecture comparison](ARCHITECTURES.md) tests whether the answer changes with defender memory or a critic that sees the full network. Its [reproduction guide](REPRODUCE_ARCHITECTURES.md) covers the three additional training groups and the paired analysis.
+
 ## Results
 
-Results are pending for 12 new defenders and six archived controls. We will report each seed alongside the mean and check whether changes in blocked access for simulated users account for reward differences.
+This protocol covers 12 mixed-training defenders and six archived controls. It includes no scores. We will report each seed alongside the mean and check whether changes in blocked access for simulated users account for reward differences.
 
 ## Conclusions
 
