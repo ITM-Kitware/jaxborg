@@ -610,11 +610,12 @@ def make_joint_train(
             or constraint
             or population
             or base.get("ADAPTIVE_UPDATES")
-            or any(is_recurrent(net) or has_centralized_critic(net) for net in networks.values())
+            or is_recurrent(networks["red"])
+            or has_centralized_critic(networks["red"])
             or num_envs % (2 * len(frozen))
             or num_steps != base["TRAIN_VARIANT"].num_steps
         ):
-            raise ValueError("Frozen mixtures require full episodes, feedforward joint IPPO and equal frozen quotas")
+            raise ValueError("Frozen mixtures require full episodes, feedforward IPPO Red and equal frozen quotas")
         # Only the middle half-batch uses fixed policies. Neither its actions nor
         # its returns enter the learning Red's optimizer or reward normalization.
         half = num_envs // 2
@@ -758,7 +759,7 @@ def make_joint_train(
     sequence_counts = {team: rollout_envs * num_agents[team] for team in TEAMS}
 
     def training_carry(team, carry):
-        if not preserve_red_batch:
+        if rollout_envs == num_envs or carry is None:
             return carry
         part = team_slices[team]
         return jax.tree.map(
