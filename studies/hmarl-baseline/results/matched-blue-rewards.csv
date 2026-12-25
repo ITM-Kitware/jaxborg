@@ -1,0 +1,1921 @@
+policy,test_red,map_seed,episode_seed,stock_blue_reward
+aggressive-maps-42,cia_a,47000,52000,-1310.0
+aggressive-maps-42,cia_a,47000,52001,-1029.0
+aggressive-maps-42,cia_a,47000,52002,-616.0
+aggressive-maps-42,cia_a,47000,52003,-783.0
+aggressive-maps-42,cia_a,47001,52000,-1020.0
+aggressive-maps-42,cia_a,47001,52001,-911.0
+aggressive-maps-42,cia_a,47001,52002,-954.0
+aggressive-maps-42,cia_a,47001,52003,-939.0
+aggressive-maps-42,cia_a,47002,52000,-504.0
+aggressive-maps-42,cia_a,47002,52001,-566.0
+aggressive-maps-42,cia_a,47002,52002,-956.0
+aggressive-maps-42,cia_a,47002,52003,-707.0
+aggressive-maps-42,cia_a,47003,52000,-591.0
+aggressive-maps-42,cia_a,47003,52001,-1038.0
+aggressive-maps-42,cia_a,47003,52002,-474.0
+aggressive-maps-42,cia_a,47003,52003,-662.0
+aggressive-maps-42,cia_a,47004,52000,-930.0
+aggressive-maps-42,cia_a,47004,52001,-714.0
+aggressive-maps-42,cia_a,47004,52002,-633.0
+aggressive-maps-42,cia_a,47004,52003,-705.0
+aggressive-maps-42,cia_a,47005,52000,-677.0
+aggressive-maps-42,cia_a,47005,52001,-313.0
+aggressive-maps-42,cia_a,47005,52002,-596.0
+aggressive-maps-42,cia_a,47005,52003,-728.0
+aggressive-maps-42,cia_a,47006,52000,-819.0
+aggressive-maps-42,cia_a,47006,52001,-456.0
+aggressive-maps-42,cia_a,47006,52002,-839.0
+aggressive-maps-42,cia_a,47006,52003,-731.0
+aggressive-maps-42,cia_a,47007,52000,-960.0
+aggressive-maps-42,cia_a,47007,52001,-1175.0
+aggressive-maps-42,cia_a,47007,52002,-446.0
+aggressive-maps-42,cia_a,47007,52003,-1030.0
+aggressive-maps-42,cia_a,47008,52000,-906.0
+aggressive-maps-42,cia_a,47008,52001,-482.0
+aggressive-maps-42,cia_a,47008,52002,-716.0
+aggressive-maps-42,cia_a,47008,52003,-870.0
+aggressive-maps-42,cia_a,47010,52000,-1057.0
+aggressive-maps-42,cia_a,47010,52001,-571.0
+aggressive-maps-42,cia_a,47010,52002,-884.0
+aggressive-maps-42,cia_a,47010,52003,-880.0
+aggressive-maps-42,cia_a,47011,52000,-898.0
+aggressive-maps-42,cia_a,47011,52001,-590.0
+aggressive-maps-42,cia_a,47011,52002,-764.0
+aggressive-maps-42,cia_a,47011,52003,-814.0
+aggressive-maps-42,cia_a,47012,52000,-1006.0
+aggressive-maps-42,cia_a,47012,52001,-1071.0
+aggressive-maps-42,cia_a,47012,52002,-298.0
+aggressive-maps-42,cia_a,47012,52003,-677.0
+aggressive-maps-42,cia_a,47013,52000,-238.0
+aggressive-maps-42,cia_a,47013,52001,-529.0
+aggressive-maps-42,cia_a,47013,52002,-1047.0
+aggressive-maps-42,cia_a,47013,52003,-653.0
+aggressive-maps-42,cia_a,47014,52000,-687.0
+aggressive-maps-42,cia_a,47014,52001,-717.0
+aggressive-maps-42,cia_a,47014,52002,-1396.0
+aggressive-maps-42,cia_a,47014,52003,-836.0
+aggressive-maps-42,cia_a,47015,52000,-661.0
+aggressive-maps-42,cia_a,47015,52001,-820.0
+aggressive-maps-42,cia_a,47015,52002,-800.0
+aggressive-maps-42,cia_a,47015,52003,-459.0
+aggressive-maps-42,cia_a,47016,52000,-782.0
+aggressive-maps-42,cia_a,47016,52001,-841.0
+aggressive-maps-42,cia_a,47016,52002,-489.0
+aggressive-maps-42,cia_a,47016,52003,-788.0
+aggressive-maps-42,cia_a,47017,52000,-626.0
+aggressive-maps-42,cia_a,47017,52001,-1098.0
+aggressive-maps-42,cia_a,47017,52002,-713.0
+aggressive-maps-42,cia_a,47017,52003,-908.0
+aggressive-maps-42,cia_a,47018,52000,-575.0
+aggressive-maps-42,cia_a,47018,52001,-1267.0
+aggressive-maps-42,cia_a,47018,52002,-862.0
+aggressive-maps-42,cia_a,47018,52003,-476.0
+aggressive-maps-42,cia_a,47019,52000,-1535.0
+aggressive-maps-42,cia_a,47019,52001,-318.0
+aggressive-maps-42,cia_a,47019,52002,-538.0
+aggressive-maps-42,cia_a,47019,52003,-656.0
+aggressive-maps-42,cia_a,47020,52000,-802.0
+aggressive-maps-42,cia_a,47020,52001,-927.0
+aggressive-maps-42,cia_a,47020,52002,-682.0
+aggressive-maps-42,cia_a,47020,52003,-589.0
+aggressive-maps-42,co-trained,47000,52000,-2473.0
+aggressive-maps-42,co-trained,47000,52001,-2194.0
+aggressive-maps-42,co-trained,47000,52002,-2417.0
+aggressive-maps-42,co-trained,47000,52003,-2358.0
+aggressive-maps-42,co-trained,47001,52000,-2528.0
+aggressive-maps-42,co-trained,47001,52001,-3226.0
+aggressive-maps-42,co-trained,47001,52002,-2119.0
+aggressive-maps-42,co-trained,47001,52003,-3013.0
+aggressive-maps-42,co-trained,47002,52000,-2906.0
+aggressive-maps-42,co-trained,47002,52001,-3345.0
+aggressive-maps-42,co-trained,47002,52002,-3239.0
+aggressive-maps-42,co-trained,47002,52003,-2919.0
+aggressive-maps-42,co-trained,47003,52000,-2727.0
+aggressive-maps-42,co-trained,47003,52001,-3318.0
+aggressive-maps-42,co-trained,47003,52002,-2848.0
+aggressive-maps-42,co-trained,47003,52003,-2563.0
+aggressive-maps-42,co-trained,47004,52000,-2905.0
+aggressive-maps-42,co-trained,47004,52001,-3434.0
+aggressive-maps-42,co-trained,47004,52002,-3350.0
+aggressive-maps-42,co-trained,47004,52003,-3481.0
+aggressive-maps-42,co-trained,47005,52000,-1583.0
+aggressive-maps-42,co-trained,47005,52001,-1199.0
+aggressive-maps-42,co-trained,47005,52002,-1725.0
+aggressive-maps-42,co-trained,47005,52003,-2027.0
+aggressive-maps-42,co-trained,47006,52000,-2908.0
+aggressive-maps-42,co-trained,47006,52001,-2016.0
+aggressive-maps-42,co-trained,47006,52002,-2968.0
+aggressive-maps-42,co-trained,47006,52003,-2205.0
+aggressive-maps-42,co-trained,47007,52000,-2246.0
+aggressive-maps-42,co-trained,47007,52001,-2262.0
+aggressive-maps-42,co-trained,47007,52002,-2395.0
+aggressive-maps-42,co-trained,47007,52003,-2159.0
+aggressive-maps-42,co-trained,47008,52000,-2843.0
+aggressive-maps-42,co-trained,47008,52001,-3029.0
+aggressive-maps-42,co-trained,47008,52002,-2560.0
+aggressive-maps-42,co-trained,47008,52003,-3356.0
+aggressive-maps-42,co-trained,47010,52000,-3730.0
+aggressive-maps-42,co-trained,47010,52001,-3898.0
+aggressive-maps-42,co-trained,47010,52002,-3003.0
+aggressive-maps-42,co-trained,47010,52003,-3504.0
+aggressive-maps-42,co-trained,47011,52000,-3558.0
+aggressive-maps-42,co-trained,47011,52001,-3154.0
+aggressive-maps-42,co-trained,47011,52002,-3766.0
+aggressive-maps-42,co-trained,47011,52003,-3702.0
+aggressive-maps-42,co-trained,47012,52000,-3229.0
+aggressive-maps-42,co-trained,47012,52001,-2363.0
+aggressive-maps-42,co-trained,47012,52002,-2612.0
+aggressive-maps-42,co-trained,47012,52003,-2134.0
+aggressive-maps-42,co-trained,47013,52000,-4470.0
+aggressive-maps-42,co-trained,47013,52001,-3048.0
+aggressive-maps-42,co-trained,47013,52002,-3358.0
+aggressive-maps-42,co-trained,47013,52003,-3720.0
+aggressive-maps-42,co-trained,47014,52000,-2621.0
+aggressive-maps-42,co-trained,47014,52001,-2286.0
+aggressive-maps-42,co-trained,47014,52002,-2456.0
+aggressive-maps-42,co-trained,47014,52003,-1666.0
+aggressive-maps-42,co-trained,47015,52000,-3260.0
+aggressive-maps-42,co-trained,47015,52001,-3818.0
+aggressive-maps-42,co-trained,47015,52002,-3455.0
+aggressive-maps-42,co-trained,47015,52003,-3478.0
+aggressive-maps-42,co-trained,47016,52000,-2795.0
+aggressive-maps-42,co-trained,47016,52001,-3149.0
+aggressive-maps-42,co-trained,47016,52002,-3150.0
+aggressive-maps-42,co-trained,47016,52003,-3346.0
+aggressive-maps-42,co-trained,47017,52000,-3708.0
+aggressive-maps-42,co-trained,47017,52001,-3467.0
+aggressive-maps-42,co-trained,47017,52002,-2879.0
+aggressive-maps-42,co-trained,47017,52003,-2988.0
+aggressive-maps-42,co-trained,47018,52000,-2886.0
+aggressive-maps-42,co-trained,47018,52001,-2386.0
+aggressive-maps-42,co-trained,47018,52002,-3303.0
+aggressive-maps-42,co-trained,47018,52003,-2827.0
+aggressive-maps-42,co-trained,47019,52000,-4623.0
+aggressive-maps-42,co-trained,47019,52001,-3115.0
+aggressive-maps-42,co-trained,47019,52002,-3887.0
+aggressive-maps-42,co-trained,47019,52003,-3826.0
+aggressive-maps-42,co-trained,47020,52000,-2882.0
+aggressive-maps-42,co-trained,47020,52001,-2443.0
+aggressive-maps-42,co-trained,47020,52002,-2814.0
+aggressive-maps-42,co-trained,47020,52003,-1903.0
+aggressive-maps-42,fsm,47000,52000,-600.0
+aggressive-maps-42,fsm,47000,52001,-990.0
+aggressive-maps-42,fsm,47000,52002,-601.0
+aggressive-maps-42,fsm,47000,52003,-766.0
+aggressive-maps-42,fsm,47001,52000,-807.0
+aggressive-maps-42,fsm,47001,52001,-477.0
+aggressive-maps-42,fsm,47001,52002,-467.0
+aggressive-maps-42,fsm,47001,52003,-546.0
+aggressive-maps-42,fsm,47002,52000,-934.0
+aggressive-maps-42,fsm,47002,52001,-541.0
+aggressive-maps-42,fsm,47002,52002,-413.0
+aggressive-maps-42,fsm,47002,52003,-1589.0
+aggressive-maps-42,fsm,47003,52000,-407.0
+aggressive-maps-42,fsm,47003,52001,-910.0
+aggressive-maps-42,fsm,47003,52002,-475.0
+aggressive-maps-42,fsm,47003,52003,-325.0
+aggressive-maps-42,fsm,47004,52000,-1210.0
+aggressive-maps-42,fsm,47004,52001,-445.0
+aggressive-maps-42,fsm,47004,52002,-369.0
+aggressive-maps-42,fsm,47004,52003,-814.0
+aggressive-maps-42,fsm,47005,52000,-626.0
+aggressive-maps-42,fsm,47005,52001,-181.0
+aggressive-maps-42,fsm,47005,52002,-344.0
+aggressive-maps-42,fsm,47005,52003,-371.0
+aggressive-maps-42,fsm,47006,52000,-393.0
+aggressive-maps-42,fsm,47006,52001,-755.0
+aggressive-maps-42,fsm,47006,52002,-466.0
+aggressive-maps-42,fsm,47006,52003,-522.0
+aggressive-maps-42,fsm,47007,52000,-264.0
+aggressive-maps-42,fsm,47007,52001,-475.0
+aggressive-maps-42,fsm,47007,52002,-230.0
+aggressive-maps-42,fsm,47007,52003,-564.0
+aggressive-maps-42,fsm,47008,52000,-344.0
+aggressive-maps-42,fsm,47008,52001,-311.0
+aggressive-maps-42,fsm,47008,52002,-291.0
+aggressive-maps-42,fsm,47008,52003,-634.0
+aggressive-maps-42,fsm,47010,52000,-418.0
+aggressive-maps-42,fsm,47010,52001,-592.0
+aggressive-maps-42,fsm,47010,52002,-495.0
+aggressive-maps-42,fsm,47010,52003,-600.0
+aggressive-maps-42,fsm,47011,52000,-1007.0
+aggressive-maps-42,fsm,47011,52001,-1493.0
+aggressive-maps-42,fsm,47011,52002,-548.0
+aggressive-maps-42,fsm,47011,52003,-768.0
+aggressive-maps-42,fsm,47012,52000,-498.0
+aggressive-maps-42,fsm,47012,52001,-383.0
+aggressive-maps-42,fsm,47012,52002,-295.0
+aggressive-maps-42,fsm,47012,52003,-792.0
+aggressive-maps-42,fsm,47013,52000,-481.0
+aggressive-maps-42,fsm,47013,52001,-644.0
+aggressive-maps-42,fsm,47013,52002,-666.0
+aggressive-maps-42,fsm,47013,52003,-482.0
+aggressive-maps-42,fsm,47014,52000,-460.0
+aggressive-maps-42,fsm,47014,52001,-687.0
+aggressive-maps-42,fsm,47014,52002,-761.0
+aggressive-maps-42,fsm,47014,52003,-765.0
+aggressive-maps-42,fsm,47015,52000,-739.0
+aggressive-maps-42,fsm,47015,52001,-745.0
+aggressive-maps-42,fsm,47015,52002,-505.0
+aggressive-maps-42,fsm,47015,52003,-311.0
+aggressive-maps-42,fsm,47016,52000,-429.0
+aggressive-maps-42,fsm,47016,52001,-210.0
+aggressive-maps-42,fsm,47016,52002,-830.0
+aggressive-maps-42,fsm,47016,52003,-743.0
+aggressive-maps-42,fsm,47017,52000,-705.0
+aggressive-maps-42,fsm,47017,52001,-281.0
+aggressive-maps-42,fsm,47017,52002,-197.0
+aggressive-maps-42,fsm,47017,52003,-423.0
+aggressive-maps-42,fsm,47018,52000,-498.0
+aggressive-maps-42,fsm,47018,52001,-1574.0
+aggressive-maps-42,fsm,47018,52002,-1055.0
+aggressive-maps-42,fsm,47018,52003,-355.0
+aggressive-maps-42,fsm,47019,52000,-1418.0
+aggressive-maps-42,fsm,47019,52001,-265.0
+aggressive-maps-42,fsm,47019,52002,-349.0
+aggressive-maps-42,fsm,47019,52003,-802.0
+aggressive-maps-42,fsm,47020,52000,-946.0
+aggressive-maps-42,fsm,47020,52001,-309.0
+aggressive-maps-42,fsm,47020,52002,-563.0
+aggressive-maps-42,fsm,47020,52003,-467.0
+aggressive-maps-42,impact,47000,52000,-507.0
+aggressive-maps-42,impact,47000,52001,-607.0
+aggressive-maps-42,impact,47000,52002,-289.0
+aggressive-maps-42,impact,47000,52003,-483.0
+aggressive-maps-42,impact,47001,52000,-493.0
+aggressive-maps-42,impact,47001,52001,-352.0
+aggressive-maps-42,impact,47001,52002,-514.0
+aggressive-maps-42,impact,47001,52003,-388.0
+aggressive-maps-42,impact,47002,52000,-353.0
+aggressive-maps-42,impact,47002,52001,-326.0
+aggressive-maps-42,impact,47002,52002,-356.0
+aggressive-maps-42,impact,47002,52003,-763.0
+aggressive-maps-42,impact,47003,52000,-400.0
+aggressive-maps-42,impact,47003,52001,-485.0
+aggressive-maps-42,impact,47003,52002,-400.0
+aggressive-maps-42,impact,47003,52003,-382.0
+aggressive-maps-42,impact,47004,52000,-607.0
+aggressive-maps-42,impact,47004,52001,-323.0
+aggressive-maps-42,impact,47004,52002,-413.0
+aggressive-maps-42,impact,47004,52003,-580.0
+aggressive-maps-42,impact,47005,52000,-632.0
+aggressive-maps-42,impact,47005,52001,-295.0
+aggressive-maps-42,impact,47005,52002,-433.0
+aggressive-maps-42,impact,47005,52003,-357.0
+aggressive-maps-42,impact,47006,52000,-351.0
+aggressive-maps-42,impact,47006,52001,-358.0
+aggressive-maps-42,impact,47006,52002,-430.0
+aggressive-maps-42,impact,47006,52003,-406.0
+aggressive-maps-42,impact,47007,52000,-341.0
+aggressive-maps-42,impact,47007,52001,-331.0
+aggressive-maps-42,impact,47007,52002,-311.0
+aggressive-maps-42,impact,47007,52003,-542.0
+aggressive-maps-42,impact,47008,52000,-308.0
+aggressive-maps-42,impact,47008,52001,-304.0
+aggressive-maps-42,impact,47008,52002,-351.0
+aggressive-maps-42,impact,47008,52003,-523.0
+aggressive-maps-42,impact,47010,52000,-348.0
+aggressive-maps-42,impact,47010,52001,-291.0
+aggressive-maps-42,impact,47010,52002,-372.0
+aggressive-maps-42,impact,47010,52003,-207.0
+aggressive-maps-42,impact,47011,52000,-447.0
+aggressive-maps-42,impact,47011,52001,-641.0
+aggressive-maps-42,impact,47011,52002,-368.0
+aggressive-maps-42,impact,47011,52003,-451.0
+aggressive-maps-42,impact,47012,52000,-321.0
+aggressive-maps-42,impact,47012,52001,-197.0
+aggressive-maps-42,impact,47012,52002,-233.0
+aggressive-maps-42,impact,47012,52003,-342.0
+aggressive-maps-42,impact,47013,52000,-230.0
+aggressive-maps-42,impact,47013,52001,-440.0
+aggressive-maps-42,impact,47013,52002,-422.0
+aggressive-maps-42,impact,47013,52003,-341.0
+aggressive-maps-42,impact,47014,52000,-488.0
+aggressive-maps-42,impact,47014,52001,-471.0
+aggressive-maps-42,impact,47014,52002,-856.0
+aggressive-maps-42,impact,47014,52003,-541.0
+aggressive-maps-42,impact,47015,52000,-327.0
+aggressive-maps-42,impact,47015,52001,-467.0
+aggressive-maps-42,impact,47015,52002,-384.0
+aggressive-maps-42,impact,47015,52003,-361.0
+aggressive-maps-42,impact,47016,52000,-350.0
+aggressive-maps-42,impact,47016,52001,-226.0
+aggressive-maps-42,impact,47016,52002,-450.0
+aggressive-maps-42,impact,47016,52003,-372.0
+aggressive-maps-42,impact,47017,52000,-588.0
+aggressive-maps-42,impact,47017,52001,-356.0
+aggressive-maps-42,impact,47017,52002,-192.0
+aggressive-maps-42,impact,47017,52003,-323.0
+aggressive-maps-42,impact,47018,52000,-335.0
+aggressive-maps-42,impact,47018,52001,-563.0
+aggressive-maps-42,impact,47018,52002,-313.0
+aggressive-maps-42,impact,47018,52003,-365.0
+aggressive-maps-42,impact,47019,52000,-498.0
+aggressive-maps-42,impact,47019,52001,-266.0
+aggressive-maps-42,impact,47019,52002,-307.0
+aggressive-maps-42,impact,47019,52003,-484.0
+aggressive-maps-42,impact,47020,52000,-764.0
+aggressive-maps-42,impact,47020,52001,-504.0
+aggressive-maps-42,impact,47020,52002,-549.0
+aggressive-maps-42,impact,47020,52003,-508.0
+cia_i-maps-100,cia_a,47000,52000,-682.0
+cia_i-maps-100,cia_a,47000,52001,-701.0
+cia_i-maps-100,cia_a,47000,52002,-676.0
+cia_i-maps-100,cia_a,47000,52003,-412.0
+cia_i-maps-100,cia_a,47001,52000,-470.0
+cia_i-maps-100,cia_a,47001,52001,-617.0
+cia_i-maps-100,cia_a,47001,52002,-445.0
+cia_i-maps-100,cia_a,47001,52003,-1070.0
+cia_i-maps-100,cia_a,47002,52000,-672.0
+cia_i-maps-100,cia_a,47002,52001,-579.0
+cia_i-maps-100,cia_a,47002,52002,-508.0
+cia_i-maps-100,cia_a,47002,52003,-756.0
+cia_i-maps-100,cia_a,47003,52000,-673.0
+cia_i-maps-100,cia_a,47003,52001,-952.0
+cia_i-maps-100,cia_a,47003,52002,-431.0
+cia_i-maps-100,cia_a,47003,52003,-777.0
+cia_i-maps-100,cia_a,47004,52000,-411.0
+cia_i-maps-100,cia_a,47004,52001,-679.0
+cia_i-maps-100,cia_a,47004,52002,-810.0
+cia_i-maps-100,cia_a,47004,52003,-375.0
+cia_i-maps-100,cia_a,47005,52000,-723.0
+cia_i-maps-100,cia_a,47005,52001,-476.0
+cia_i-maps-100,cia_a,47005,52002,-603.0
+cia_i-maps-100,cia_a,47005,52003,-331.0
+cia_i-maps-100,cia_a,47006,52000,-452.0
+cia_i-maps-100,cia_a,47006,52001,-336.0
+cia_i-maps-100,cia_a,47006,52002,-474.0
+cia_i-maps-100,cia_a,47006,52003,-306.0
+cia_i-maps-100,cia_a,47007,52000,-566.0
+cia_i-maps-100,cia_a,47007,52001,-555.0
+cia_i-maps-100,cia_a,47007,52002,-498.0
+cia_i-maps-100,cia_a,47007,52003,-393.0
+cia_i-maps-100,cia_a,47008,52000,-528.0
+cia_i-maps-100,cia_a,47008,52001,-581.0
+cia_i-maps-100,cia_a,47008,52002,-357.0
+cia_i-maps-100,cia_a,47008,52003,-914.0
+cia_i-maps-100,cia_a,47010,52000,-791.0
+cia_i-maps-100,cia_a,47010,52001,-312.0
+cia_i-maps-100,cia_a,47010,52002,-1123.0
+cia_i-maps-100,cia_a,47010,52003,-1361.0
+cia_i-maps-100,cia_a,47011,52000,-749.0
+cia_i-maps-100,cia_a,47011,52001,-761.0
+cia_i-maps-100,cia_a,47011,52002,-449.0
+cia_i-maps-100,cia_a,47011,52003,-429.0
+cia_i-maps-100,cia_a,47012,52000,-778.0
+cia_i-maps-100,cia_a,47012,52001,-618.0
+cia_i-maps-100,cia_a,47012,52002,-605.0
+cia_i-maps-100,cia_a,47012,52003,-371.0
+cia_i-maps-100,cia_a,47013,52000,-626.0
+cia_i-maps-100,cia_a,47013,52001,-1146.0
+cia_i-maps-100,cia_a,47013,52002,-954.0
+cia_i-maps-100,cia_a,47013,52003,-926.0
+cia_i-maps-100,cia_a,47014,52000,-503.0
+cia_i-maps-100,cia_a,47014,52001,-591.0
+cia_i-maps-100,cia_a,47014,52002,-481.0
+cia_i-maps-100,cia_a,47014,52003,-678.0
+cia_i-maps-100,cia_a,47015,52000,-642.0
+cia_i-maps-100,cia_a,47015,52001,-855.0
+cia_i-maps-100,cia_a,47015,52002,-603.0
+cia_i-maps-100,cia_a,47015,52003,-262.0
+cia_i-maps-100,cia_a,47016,52000,-974.0
+cia_i-maps-100,cia_a,47016,52001,-327.0
+cia_i-maps-100,cia_a,47016,52002,-564.0
+cia_i-maps-100,cia_a,47016,52003,-549.0
+cia_i-maps-100,cia_a,47017,52000,-618.0
+cia_i-maps-100,cia_a,47017,52001,-819.0
+cia_i-maps-100,cia_a,47017,52002,-206.0
+cia_i-maps-100,cia_a,47017,52003,-840.0
+cia_i-maps-100,cia_a,47018,52000,-1098.0
+cia_i-maps-100,cia_a,47018,52001,-388.0
+cia_i-maps-100,cia_a,47018,52002,-1092.0
+cia_i-maps-100,cia_a,47018,52003,-299.0
+cia_i-maps-100,cia_a,47019,52000,-542.0
+cia_i-maps-100,cia_a,47019,52001,-730.0
+cia_i-maps-100,cia_a,47019,52002,-378.0
+cia_i-maps-100,cia_a,47019,52003,-736.0
+cia_i-maps-100,cia_a,47020,52000,-320.0
+cia_i-maps-100,cia_a,47020,52001,-546.0
+cia_i-maps-100,cia_a,47020,52002,-727.0
+cia_i-maps-100,cia_a,47020,52003,-342.0
+cia_i-maps-100,co-trained,47000,52000,-2013.0
+cia_i-maps-100,co-trained,47000,52001,-3061.0
+cia_i-maps-100,co-trained,47000,52002,-2424.0
+cia_i-maps-100,co-trained,47000,52003,-2517.0
+cia_i-maps-100,co-trained,47001,52000,-2735.0
+cia_i-maps-100,co-trained,47001,52001,-2577.0
+cia_i-maps-100,co-trained,47001,52002,-2140.0
+cia_i-maps-100,co-trained,47001,52003,-3661.0
+cia_i-maps-100,co-trained,47002,52000,-3447.0
+cia_i-maps-100,co-trained,47002,52001,-3406.0
+cia_i-maps-100,co-trained,47002,52002,-2005.0
+cia_i-maps-100,co-trained,47002,52003,-3012.0
+cia_i-maps-100,co-trained,47003,52000,-2506.0
+cia_i-maps-100,co-trained,47003,52001,-2758.0
+cia_i-maps-100,co-trained,47003,52002,-1912.0
+cia_i-maps-100,co-trained,47003,52003,-2562.0
+cia_i-maps-100,co-trained,47004,52000,-3077.0
+cia_i-maps-100,co-trained,47004,52001,-2658.0
+cia_i-maps-100,co-trained,47004,52002,-2950.0
+cia_i-maps-100,co-trained,47004,52003,-3497.0
+cia_i-maps-100,co-trained,47005,52000,-1795.0
+cia_i-maps-100,co-trained,47005,52001,-1503.0
+cia_i-maps-100,co-trained,47005,52002,-1385.0
+cia_i-maps-100,co-trained,47005,52003,-1713.0
+cia_i-maps-100,co-trained,47006,52000,-2590.0
+cia_i-maps-100,co-trained,47006,52001,-2092.0
+cia_i-maps-100,co-trained,47006,52002,-2839.0
+cia_i-maps-100,co-trained,47006,52003,-2696.0
+cia_i-maps-100,co-trained,47007,52000,-2764.0
+cia_i-maps-100,co-trained,47007,52001,-2431.0
+cia_i-maps-100,co-trained,47007,52002,-1960.0
+cia_i-maps-100,co-trained,47007,52003,-1843.0
+cia_i-maps-100,co-trained,47008,52000,-2398.0
+cia_i-maps-100,co-trained,47008,52001,-2817.0
+cia_i-maps-100,co-trained,47008,52002,-1934.0
+cia_i-maps-100,co-trained,47008,52003,-2866.0
+cia_i-maps-100,co-trained,47010,52000,-3300.0
+cia_i-maps-100,co-trained,47010,52001,-4585.0
+cia_i-maps-100,co-trained,47010,52002,-3226.0
+cia_i-maps-100,co-trained,47010,52003,-3366.0
+cia_i-maps-100,co-trained,47011,52000,-3822.0
+cia_i-maps-100,co-trained,47011,52001,-3184.0
+cia_i-maps-100,co-trained,47011,52002,-4036.0
+cia_i-maps-100,co-trained,47011,52003,-4180.0
+cia_i-maps-100,co-trained,47012,52000,-2989.0
+cia_i-maps-100,co-trained,47012,52001,-2358.0
+cia_i-maps-100,co-trained,47012,52002,-2327.0
+cia_i-maps-100,co-trained,47012,52003,-2928.0
+cia_i-maps-100,co-trained,47013,52000,-3667.0
+cia_i-maps-100,co-trained,47013,52001,-3742.0
+cia_i-maps-100,co-trained,47013,52002,-2873.0
+cia_i-maps-100,co-trained,47013,52003,-3510.0
+cia_i-maps-100,co-trained,47014,52000,-1944.0
+cia_i-maps-100,co-trained,47014,52001,-2463.0
+cia_i-maps-100,co-trained,47014,52002,-2654.0
+cia_i-maps-100,co-trained,47014,52003,-1414.0
+cia_i-maps-100,co-trained,47015,52000,-3657.0
+cia_i-maps-100,co-trained,47015,52001,-4227.0
+cia_i-maps-100,co-trained,47015,52002,-3578.0
+cia_i-maps-100,co-trained,47015,52003,-3687.0
+cia_i-maps-100,co-trained,47016,52000,-2322.0
+cia_i-maps-100,co-trained,47016,52001,-2841.0
+cia_i-maps-100,co-trained,47016,52002,-3247.0
+cia_i-maps-100,co-trained,47016,52003,-3455.0
+cia_i-maps-100,co-trained,47017,52000,-2906.0
+cia_i-maps-100,co-trained,47017,52001,-3133.0
+cia_i-maps-100,co-trained,47017,52002,-3588.0
+cia_i-maps-100,co-trained,47017,52003,-3437.0
+cia_i-maps-100,co-trained,47018,52000,-3761.0
+cia_i-maps-100,co-trained,47018,52001,-2541.0
+cia_i-maps-100,co-trained,47018,52002,-2890.0
+cia_i-maps-100,co-trained,47018,52003,-2590.0
+cia_i-maps-100,co-trained,47019,52000,-4017.0
+cia_i-maps-100,co-trained,47019,52001,-3769.0
+cia_i-maps-100,co-trained,47019,52002,-3329.0
+cia_i-maps-100,co-trained,47019,52003,-3696.0
+cia_i-maps-100,co-trained,47020,52000,-2181.0
+cia_i-maps-100,co-trained,47020,52001,-2432.0
+cia_i-maps-100,co-trained,47020,52002,-3152.0
+cia_i-maps-100,co-trained,47020,52003,-2182.0
+cia_i-maps-100,fsm,47000,52000,-551.0
+cia_i-maps-100,fsm,47000,52001,-456.0
+cia_i-maps-100,fsm,47000,52002,-1001.0
+cia_i-maps-100,fsm,47000,52003,-722.0
+cia_i-maps-100,fsm,47001,52000,-289.0
+cia_i-maps-100,fsm,47001,52001,-483.0
+cia_i-maps-100,fsm,47001,52002,-323.0
+cia_i-maps-100,fsm,47001,52003,-454.0
+cia_i-maps-100,fsm,47002,52000,-535.0
+cia_i-maps-100,fsm,47002,52001,-545.0
+cia_i-maps-100,fsm,47002,52002,-884.0
+cia_i-maps-100,fsm,47002,52003,-1136.0
+cia_i-maps-100,fsm,47003,52000,-747.0
+cia_i-maps-100,fsm,47003,52001,-899.0
+cia_i-maps-100,fsm,47003,52002,-262.0
+cia_i-maps-100,fsm,47003,52003,-599.0
+cia_i-maps-100,fsm,47004,52000,-907.0
+cia_i-maps-100,fsm,47004,52001,-887.0
+cia_i-maps-100,fsm,47004,52002,-656.0
+cia_i-maps-100,fsm,47004,52003,-363.0
+cia_i-maps-100,fsm,47005,52000,-563.0
+cia_i-maps-100,fsm,47005,52001,-232.0
+cia_i-maps-100,fsm,47005,52002,-248.0
+cia_i-maps-100,fsm,47005,52003,-635.0
+cia_i-maps-100,fsm,47006,52000,-284.0
+cia_i-maps-100,fsm,47006,52001,-273.0
+cia_i-maps-100,fsm,47006,52002,-421.0
+cia_i-maps-100,fsm,47006,52003,-235.0
+cia_i-maps-100,fsm,47007,52000,-279.0
+cia_i-maps-100,fsm,47007,52001,-295.0
+cia_i-maps-100,fsm,47007,52002,-155.0
+cia_i-maps-100,fsm,47007,52003,-298.0
+cia_i-maps-100,fsm,47008,52000,-354.0
+cia_i-maps-100,fsm,47008,52001,-377.0
+cia_i-maps-100,fsm,47008,52002,-199.0
+cia_i-maps-100,fsm,47008,52003,-536.0
+cia_i-maps-100,fsm,47010,52000,-612.0
+cia_i-maps-100,fsm,47010,52001,-404.0
+cia_i-maps-100,fsm,47010,52002,-1290.0
+cia_i-maps-100,fsm,47010,52003,-1001.0
+cia_i-maps-100,fsm,47011,52000,-463.0
+cia_i-maps-100,fsm,47011,52001,-368.0
+cia_i-maps-100,fsm,47011,52002,-358.0
+cia_i-maps-100,fsm,47011,52003,-441.0
+cia_i-maps-100,fsm,47012,52000,-1247.0
+cia_i-maps-100,fsm,47012,52001,-717.0
+cia_i-maps-100,fsm,47012,52002,-554.0
+cia_i-maps-100,fsm,47012,52003,-675.0
+cia_i-maps-100,fsm,47013,52000,-894.0
+cia_i-maps-100,fsm,47013,52001,-512.0
+cia_i-maps-100,fsm,47013,52002,-1437.0
+cia_i-maps-100,fsm,47013,52003,-942.0
+cia_i-maps-100,fsm,47014,52000,-672.0
+cia_i-maps-100,fsm,47014,52001,-225.0
+cia_i-maps-100,fsm,47014,52002,-252.0
+cia_i-maps-100,fsm,47014,52003,-343.0
+cia_i-maps-100,fsm,47015,52000,-380.0
+cia_i-maps-100,fsm,47015,52001,-783.0
+cia_i-maps-100,fsm,47015,52002,-801.0
+cia_i-maps-100,fsm,47015,52003,-188.0
+cia_i-maps-100,fsm,47016,52000,-505.0
+cia_i-maps-100,fsm,47016,52001,-571.0
+cia_i-maps-100,fsm,47016,52002,-394.0
+cia_i-maps-100,fsm,47016,52003,-265.0
+cia_i-maps-100,fsm,47017,52000,-246.0
+cia_i-maps-100,fsm,47017,52001,-615.0
+cia_i-maps-100,fsm,47017,52002,-112.0
+cia_i-maps-100,fsm,47017,52003,-879.0
+cia_i-maps-100,fsm,47018,52000,-279.0
+cia_i-maps-100,fsm,47018,52001,-477.0
+cia_i-maps-100,fsm,47018,52002,-732.0
+cia_i-maps-100,fsm,47018,52003,-236.0
+cia_i-maps-100,fsm,47019,52000,-1568.0
+cia_i-maps-100,fsm,47019,52001,-384.0
+cia_i-maps-100,fsm,47019,52002,-282.0
+cia_i-maps-100,fsm,47019,52003,-676.0
+cia_i-maps-100,fsm,47020,52000,-776.0
+cia_i-maps-100,fsm,47020,52001,-277.0
+cia_i-maps-100,fsm,47020,52002,-1004.0
+cia_i-maps-100,fsm,47020,52003,-473.0
+cia_i-maps-100,impact,47000,52000,-444.0
+cia_i-maps-100,impact,47000,52001,-399.0
+cia_i-maps-100,impact,47000,52002,-580.0
+cia_i-maps-100,impact,47000,52003,-391.0
+cia_i-maps-100,impact,47001,52000,-366.0
+cia_i-maps-100,impact,47001,52001,-318.0
+cia_i-maps-100,impact,47001,52002,-349.0
+cia_i-maps-100,impact,47001,52003,-347.0
+cia_i-maps-100,impact,47002,52000,-352.0
+cia_i-maps-100,impact,47002,52001,-258.0
+cia_i-maps-100,impact,47002,52002,-480.0
+cia_i-maps-100,impact,47002,52003,-403.0
+cia_i-maps-100,impact,47003,52000,-478.0
+cia_i-maps-100,impact,47003,52001,-495.0
+cia_i-maps-100,impact,47003,52002,-401.0
+cia_i-maps-100,impact,47003,52003,-559.0
+cia_i-maps-100,impact,47004,52000,-455.0
+cia_i-maps-100,impact,47004,52001,-587.0
+cia_i-maps-100,impact,47004,52002,-423.0
+cia_i-maps-100,impact,47004,52003,-425.0
+cia_i-maps-100,impact,47005,52000,-346.0
+cia_i-maps-100,impact,47005,52001,-310.0
+cia_i-maps-100,impact,47005,52002,-351.0
+cia_i-maps-100,impact,47005,52003,-399.0
+cia_i-maps-100,impact,47006,52000,-325.0
+cia_i-maps-100,impact,47006,52001,-259.0
+cia_i-maps-100,impact,47006,52002,-405.0
+cia_i-maps-100,impact,47006,52003,-230.0
+cia_i-maps-100,impact,47007,52000,-285.0
+cia_i-maps-100,impact,47007,52001,-432.0
+cia_i-maps-100,impact,47007,52002,-244.0
+cia_i-maps-100,impact,47007,52003,-305.0
+cia_i-maps-100,impact,47008,52000,-270.0
+cia_i-maps-100,impact,47008,52001,-356.0
+cia_i-maps-100,impact,47008,52002,-282.0
+cia_i-maps-100,impact,47008,52003,-407.0
+cia_i-maps-100,impact,47010,52000,-257.0
+cia_i-maps-100,impact,47010,52001,-211.0
+cia_i-maps-100,impact,47010,52002,-489.0
+cia_i-maps-100,impact,47010,52003,-436.0
+cia_i-maps-100,impact,47011,52000,-305.0
+cia_i-maps-100,impact,47011,52001,-296.0
+cia_i-maps-100,impact,47011,52002,-294.0
+cia_i-maps-100,impact,47011,52003,-307.0
+cia_i-maps-100,impact,47012,52000,-428.0
+cia_i-maps-100,impact,47012,52001,-408.0
+cia_i-maps-100,impact,47012,52002,-423.0
+cia_i-maps-100,impact,47012,52003,-345.0
+cia_i-maps-100,impact,47013,52000,-382.0
+cia_i-maps-100,impact,47013,52001,-374.0
+cia_i-maps-100,impact,47013,52002,-488.0
+cia_i-maps-100,impact,47013,52003,-371.0
+cia_i-maps-100,impact,47014,52000,-497.0
+cia_i-maps-100,impact,47014,52001,-323.0
+cia_i-maps-100,impact,47014,52002,-352.0
+cia_i-maps-100,impact,47014,52003,-478.0
+cia_i-maps-100,impact,47015,52000,-406.0
+cia_i-maps-100,impact,47015,52001,-398.0
+cia_i-maps-100,impact,47015,52002,-232.0
+cia_i-maps-100,impact,47015,52003,-280.0
+cia_i-maps-100,impact,47016,52000,-301.0
+cia_i-maps-100,impact,47016,52001,-306.0
+cia_i-maps-100,impact,47016,52002,-289.0
+cia_i-maps-100,impact,47016,52003,-261.0
+cia_i-maps-100,impact,47017,52000,-198.0
+cia_i-maps-100,impact,47017,52001,-498.0
+cia_i-maps-100,impact,47017,52002,-111.0
+cia_i-maps-100,impact,47017,52003,-476.0
+cia_i-maps-100,impact,47018,52000,-199.0
+cia_i-maps-100,impact,47018,52001,-248.0
+cia_i-maps-100,impact,47018,52002,-495.0
+cia_i-maps-100,impact,47018,52003,-253.0
+cia_i-maps-100,impact,47019,52000,-458.0
+cia_i-maps-100,impact,47019,52001,-285.0
+cia_i-maps-100,impact,47019,52002,-284.0
+cia_i-maps-100,impact,47019,52003,-428.0
+cia_i-maps-100,impact,47020,52000,-373.0
+cia_i-maps-100,impact,47020,52001,-425.0
+cia_i-maps-100,impact,47020,52002,-365.0
+cia_i-maps-100,impact,47020,52003,-305.0
+cia_i-maps-271,cia_a,47000,52000,-732.0
+cia_i-maps-271,cia_a,47000,52001,-465.0
+cia_i-maps-271,cia_a,47000,52002,-862.0
+cia_i-maps-271,cia_a,47000,52003,-326.0
+cia_i-maps-271,cia_a,47001,52000,-689.0
+cia_i-maps-271,cia_a,47001,52001,-893.0
+cia_i-maps-271,cia_a,47001,52002,-429.0
+cia_i-maps-271,cia_a,47001,52003,-1416.0
+cia_i-maps-271,cia_a,47002,52000,-756.0
+cia_i-maps-271,cia_a,47002,52001,-891.0
+cia_i-maps-271,cia_a,47002,52002,-583.0
+cia_i-maps-271,cia_a,47002,52003,-635.0
+cia_i-maps-271,cia_a,47003,52000,-386.0
+cia_i-maps-271,cia_a,47003,52001,-1419.0
+cia_i-maps-271,cia_a,47003,52002,-914.0
+cia_i-maps-271,cia_a,47003,52003,-662.0
+cia_i-maps-271,cia_a,47004,52000,-637.0
+cia_i-maps-271,cia_a,47004,52001,-558.0
+cia_i-maps-271,cia_a,47004,52002,-986.0
+cia_i-maps-271,cia_a,47004,52003,-957.0
+cia_i-maps-271,cia_a,47005,52000,-610.0
+cia_i-maps-271,cia_a,47005,52001,-533.0
+cia_i-maps-271,cia_a,47005,52002,-686.0
+cia_i-maps-271,cia_a,47005,52003,-645.0
+cia_i-maps-271,cia_a,47006,52000,-341.0
+cia_i-maps-271,cia_a,47006,52001,-288.0
+cia_i-maps-271,cia_a,47006,52002,-924.0
+cia_i-maps-271,cia_a,47006,52003,-823.0
+cia_i-maps-271,cia_a,47007,52000,-958.0
+cia_i-maps-271,cia_a,47007,52001,-525.0
+cia_i-maps-271,cia_a,47007,52002,-478.0
+cia_i-maps-271,cia_a,47007,52003,-778.0
+cia_i-maps-271,cia_a,47008,52000,-524.0
+cia_i-maps-271,cia_a,47008,52001,-805.0
+cia_i-maps-271,cia_a,47008,52002,-361.0
+cia_i-maps-271,cia_a,47008,52003,-723.0
+cia_i-maps-271,cia_a,47010,52000,-955.0
+cia_i-maps-271,cia_a,47010,52001,-649.0
+cia_i-maps-271,cia_a,47010,52002,-1198.0
+cia_i-maps-271,cia_a,47010,52003,-753.0
+cia_i-maps-271,cia_a,47011,52000,-1414.0
+cia_i-maps-271,cia_a,47011,52001,-587.0
+cia_i-maps-271,cia_a,47011,52002,-813.0
+cia_i-maps-271,cia_a,47011,52003,-530.0
+cia_i-maps-271,cia_a,47012,52000,-930.0
+cia_i-maps-271,cia_a,47012,52001,-962.0
+cia_i-maps-271,cia_a,47012,52002,-769.0
+cia_i-maps-271,cia_a,47012,52003,-816.0
+cia_i-maps-271,cia_a,47013,52000,-796.0
+cia_i-maps-271,cia_a,47013,52001,-634.0
+cia_i-maps-271,cia_a,47013,52002,-563.0
+cia_i-maps-271,cia_a,47013,52003,-646.0
+cia_i-maps-271,cia_a,47014,52000,-544.0
+cia_i-maps-271,cia_a,47014,52001,-584.0
+cia_i-maps-271,cia_a,47014,52002,-841.0
+cia_i-maps-271,cia_a,47014,52003,-1097.0
+cia_i-maps-271,cia_a,47015,52000,-714.0
+cia_i-maps-271,cia_a,47015,52001,-286.0
+cia_i-maps-271,cia_a,47015,52002,-221.0
+cia_i-maps-271,cia_a,47015,52003,-934.0
+cia_i-maps-271,cia_a,47016,52000,-558.0
+cia_i-maps-271,cia_a,47016,52001,-606.0
+cia_i-maps-271,cia_a,47016,52002,-302.0
+cia_i-maps-271,cia_a,47016,52003,-477.0
+cia_i-maps-271,cia_a,47017,52000,-488.0
+cia_i-maps-271,cia_a,47017,52001,-869.0
+cia_i-maps-271,cia_a,47017,52002,-1170.0
+cia_i-maps-271,cia_a,47017,52003,-909.0
+cia_i-maps-271,cia_a,47018,52000,-1061.0
+cia_i-maps-271,cia_a,47018,52001,-823.0
+cia_i-maps-271,cia_a,47018,52002,-285.0
+cia_i-maps-271,cia_a,47018,52003,-1279.0
+cia_i-maps-271,cia_a,47019,52000,-861.0
+cia_i-maps-271,cia_a,47019,52001,-665.0
+cia_i-maps-271,cia_a,47019,52002,-1039.0
+cia_i-maps-271,cia_a,47019,52003,-1065.0
+cia_i-maps-271,cia_a,47020,52000,-575.0
+cia_i-maps-271,cia_a,47020,52001,-407.0
+cia_i-maps-271,cia_a,47020,52002,-1040.0
+cia_i-maps-271,cia_a,47020,52003,-415.0
+cia_i-maps-271,co-trained,47000,52000,-3699.0
+cia_i-maps-271,co-trained,47000,52001,-3601.0
+cia_i-maps-271,co-trained,47000,52002,-2319.0
+cia_i-maps-271,co-trained,47000,52003,-2982.0
+cia_i-maps-271,co-trained,47001,52000,-2520.0
+cia_i-maps-271,co-trained,47001,52001,-3106.0
+cia_i-maps-271,co-trained,47001,52002,-2847.0
+cia_i-maps-271,co-trained,47001,52003,-3570.0
+cia_i-maps-271,co-trained,47002,52000,-3972.0
+cia_i-maps-271,co-trained,47002,52001,-3400.0
+cia_i-maps-271,co-trained,47002,52002,-3604.0
+cia_i-maps-271,co-trained,47002,52003,-2741.0
+cia_i-maps-271,co-trained,47003,52000,-3107.0
+cia_i-maps-271,co-trained,47003,52001,-3521.0
+cia_i-maps-271,co-trained,47003,52002,-3190.0
+cia_i-maps-271,co-trained,47003,52003,-2601.0
+cia_i-maps-271,co-trained,47004,52000,-3017.0
+cia_i-maps-271,co-trained,47004,52001,-3384.0
+cia_i-maps-271,co-trained,47004,52002,-2619.0
+cia_i-maps-271,co-trained,47004,52003,-3292.0
+cia_i-maps-271,co-trained,47005,52000,-2021.0
+cia_i-maps-271,co-trained,47005,52001,-976.0
+cia_i-maps-271,co-trained,47005,52002,-2050.0
+cia_i-maps-271,co-trained,47005,52003,-1726.0
+cia_i-maps-271,co-trained,47006,52000,-2991.0
+cia_i-maps-271,co-trained,47006,52001,-2460.0
+cia_i-maps-271,co-trained,47006,52002,-2036.0
+cia_i-maps-271,co-trained,47006,52003,-2605.0
+cia_i-maps-271,co-trained,47007,52000,-1888.0
+cia_i-maps-271,co-trained,47007,52001,-2334.0
+cia_i-maps-271,co-trained,47007,52002,-1713.0
+cia_i-maps-271,co-trained,47007,52003,-2084.0
+cia_i-maps-271,co-trained,47008,52000,-2544.0
+cia_i-maps-271,co-trained,47008,52001,-2224.0
+cia_i-maps-271,co-trained,47008,52002,-1989.0
+cia_i-maps-271,co-trained,47008,52003,-3675.0
+cia_i-maps-271,co-trained,47010,52000,-3691.0
+cia_i-maps-271,co-trained,47010,52001,-3773.0
+cia_i-maps-271,co-trained,47010,52002,-3155.0
+cia_i-maps-271,co-trained,47010,52003,-4257.0
+cia_i-maps-271,co-trained,47011,52000,-3364.0
+cia_i-maps-271,co-trained,47011,52001,-3886.0
+cia_i-maps-271,co-trained,47011,52002,-3190.0
+cia_i-maps-271,co-trained,47011,52003,-4401.0
+cia_i-maps-271,co-trained,47012,52000,-2535.0
+cia_i-maps-271,co-trained,47012,52001,-2566.0
+cia_i-maps-271,co-trained,47012,52002,-2824.0
+cia_i-maps-271,co-trained,47012,52003,-2260.0
+cia_i-maps-271,co-trained,47013,52000,-3327.0
+cia_i-maps-271,co-trained,47013,52001,-3335.0
+cia_i-maps-271,co-trained,47013,52002,-3136.0
+cia_i-maps-271,co-trained,47013,52003,-3494.0
+cia_i-maps-271,co-trained,47014,52000,-2255.0
+cia_i-maps-271,co-trained,47014,52001,-1897.0
+cia_i-maps-271,co-trained,47014,52002,-2812.0
+cia_i-maps-271,co-trained,47014,52003,-2590.0
+cia_i-maps-271,co-trained,47015,52000,-2322.0
+cia_i-maps-271,co-trained,47015,52001,-4043.0
+cia_i-maps-271,co-trained,47015,52002,-3413.0
+cia_i-maps-271,co-trained,47015,52003,-2796.0
+cia_i-maps-271,co-trained,47016,52000,-2978.0
+cia_i-maps-271,co-trained,47016,52001,-3645.0
+cia_i-maps-271,co-trained,47016,52002,-2737.0
+cia_i-maps-271,co-trained,47016,52003,-2857.0
+cia_i-maps-271,co-trained,47017,52000,-4039.0
+cia_i-maps-271,co-trained,47017,52001,-3018.0
+cia_i-maps-271,co-trained,47017,52002,-3557.0
+cia_i-maps-271,co-trained,47017,52003,-4423.0
+cia_i-maps-271,co-trained,47018,52000,-3182.0
+cia_i-maps-271,co-trained,47018,52001,-2522.0
+cia_i-maps-271,co-trained,47018,52002,-2991.0
+cia_i-maps-271,co-trained,47018,52003,-3400.0
+cia_i-maps-271,co-trained,47019,52000,-3893.0
+cia_i-maps-271,co-trained,47019,52001,-3561.0
+cia_i-maps-271,co-trained,47019,52002,-3966.0
+cia_i-maps-271,co-trained,47019,52003,-3421.0
+cia_i-maps-271,co-trained,47020,52000,-2335.0
+cia_i-maps-271,co-trained,47020,52001,-3404.0
+cia_i-maps-271,co-trained,47020,52002,-2177.0
+cia_i-maps-271,co-trained,47020,52003,-2656.0
+cia_i-maps-271,fsm,47000,52000,-766.0
+cia_i-maps-271,fsm,47000,52001,-698.0
+cia_i-maps-271,fsm,47000,52002,-234.0
+cia_i-maps-271,fsm,47000,52003,-765.0
+cia_i-maps-271,fsm,47001,52000,-1273.0
+cia_i-maps-271,fsm,47001,52001,-457.0
+cia_i-maps-271,fsm,47001,52002,-1408.0
+cia_i-maps-271,fsm,47001,52003,-978.0
+cia_i-maps-271,fsm,47002,52000,-391.0
+cia_i-maps-271,fsm,47002,52001,-540.0
+cia_i-maps-271,fsm,47002,52002,-410.0
+cia_i-maps-271,fsm,47002,52003,-1024.0
+cia_i-maps-271,fsm,47003,52000,-415.0
+cia_i-maps-271,fsm,47003,52001,-1359.0
+cia_i-maps-271,fsm,47003,52002,-569.0
+cia_i-maps-271,fsm,47003,52003,-625.0
+cia_i-maps-271,fsm,47004,52000,-1021.0
+cia_i-maps-271,fsm,47004,52001,-815.0
+cia_i-maps-271,fsm,47004,52002,-590.0
+cia_i-maps-271,fsm,47004,52003,-1045.0
+cia_i-maps-271,fsm,47005,52000,-817.0
+cia_i-maps-271,fsm,47005,52001,-556.0
+cia_i-maps-271,fsm,47005,52002,-315.0
+cia_i-maps-271,fsm,47005,52003,-467.0
+cia_i-maps-271,fsm,47006,52000,-715.0
+cia_i-maps-271,fsm,47006,52001,-494.0
+cia_i-maps-271,fsm,47006,52002,-380.0
+cia_i-maps-271,fsm,47006,52003,-381.0
+cia_i-maps-271,fsm,47007,52000,-457.0
+cia_i-maps-271,fsm,47007,52001,-442.0
+cia_i-maps-271,fsm,47007,52002,-487.0
+cia_i-maps-271,fsm,47007,52003,-461.0
+cia_i-maps-271,fsm,47008,52000,-275.0
+cia_i-maps-271,fsm,47008,52001,-758.0
+cia_i-maps-271,fsm,47008,52002,-295.0
+cia_i-maps-271,fsm,47008,52003,-503.0
+cia_i-maps-271,fsm,47010,52000,-792.0
+cia_i-maps-271,fsm,47010,52001,-993.0
+cia_i-maps-271,fsm,47010,52002,-1244.0
+cia_i-maps-271,fsm,47010,52003,-1165.0
+cia_i-maps-271,fsm,47011,52000,-384.0
+cia_i-maps-271,fsm,47011,52001,-339.0
+cia_i-maps-271,fsm,47011,52002,-580.0
+cia_i-maps-271,fsm,47011,52003,-695.0
+cia_i-maps-271,fsm,47012,52000,-608.0
+cia_i-maps-271,fsm,47012,52001,-1026.0
+cia_i-maps-271,fsm,47012,52002,-635.0
+cia_i-maps-271,fsm,47012,52003,-236.0
+cia_i-maps-271,fsm,47013,52000,-693.0
+cia_i-maps-271,fsm,47013,52001,-932.0
+cia_i-maps-271,fsm,47013,52002,-416.0
+cia_i-maps-271,fsm,47013,52003,-1095.0
+cia_i-maps-271,fsm,47014,52000,-353.0
+cia_i-maps-271,fsm,47014,52001,-506.0
+cia_i-maps-271,fsm,47014,52002,-434.0
+cia_i-maps-271,fsm,47014,52003,-596.0
+cia_i-maps-271,fsm,47015,52000,-973.0
+cia_i-maps-271,fsm,47015,52001,-199.0
+cia_i-maps-271,fsm,47015,52002,-405.0
+cia_i-maps-271,fsm,47015,52003,-423.0
+cia_i-maps-271,fsm,47016,52000,-639.0
+cia_i-maps-271,fsm,47016,52001,-425.0
+cia_i-maps-271,fsm,47016,52002,-256.0
+cia_i-maps-271,fsm,47016,52003,-693.0
+cia_i-maps-271,fsm,47017,52000,-555.0
+cia_i-maps-271,fsm,47017,52001,-397.0
+cia_i-maps-271,fsm,47017,52002,-1043.0
+cia_i-maps-271,fsm,47017,52003,-1051.0
+cia_i-maps-271,fsm,47018,52000,-743.0
+cia_i-maps-271,fsm,47018,52001,-1123.0
+cia_i-maps-271,fsm,47018,52002,-921.0
+cia_i-maps-271,fsm,47018,52003,-590.0
+cia_i-maps-271,fsm,47019,52000,-911.0
+cia_i-maps-271,fsm,47019,52001,-401.0
+cia_i-maps-271,fsm,47019,52002,-938.0
+cia_i-maps-271,fsm,47019,52003,-977.0
+cia_i-maps-271,fsm,47020,52000,-1717.0
+cia_i-maps-271,fsm,47020,52001,-574.0
+cia_i-maps-271,fsm,47020,52002,-1249.0
+cia_i-maps-271,fsm,47020,52003,-336.0
+cia_i-maps-271,impact,47000,52000,-410.0
+cia_i-maps-271,impact,47000,52001,-425.0
+cia_i-maps-271,impact,47000,52002,-320.0
+cia_i-maps-271,impact,47000,52003,-273.0
+cia_i-maps-271,impact,47001,52000,-629.0
+cia_i-maps-271,impact,47001,52001,-408.0
+cia_i-maps-271,impact,47001,52002,-710.0
+cia_i-maps-271,impact,47001,52003,-452.0
+cia_i-maps-271,impact,47002,52000,-279.0
+cia_i-maps-271,impact,47002,52001,-347.0
+cia_i-maps-271,impact,47002,52002,-309.0
+cia_i-maps-271,impact,47002,52003,-469.0
+cia_i-maps-271,impact,47003,52000,-385.0
+cia_i-maps-271,impact,47003,52001,-741.0
+cia_i-maps-271,impact,47003,52002,-404.0
+cia_i-maps-271,impact,47003,52003,-577.0
+cia_i-maps-271,impact,47004,52000,-640.0
+cia_i-maps-271,impact,47004,52001,-439.0
+cia_i-maps-271,impact,47004,52002,-466.0
+cia_i-maps-271,impact,47004,52003,-580.0
+cia_i-maps-271,impact,47005,52000,-444.0
+cia_i-maps-271,impact,47005,52001,-353.0
+cia_i-maps-271,impact,47005,52002,-360.0
+cia_i-maps-271,impact,47005,52003,-325.0
+cia_i-maps-271,impact,47006,52000,-297.0
+cia_i-maps-271,impact,47006,52001,-275.0
+cia_i-maps-271,impact,47006,52002,-272.0
+cia_i-maps-271,impact,47006,52003,-285.0
+cia_i-maps-271,impact,47007,52000,-483.0
+cia_i-maps-271,impact,47007,52001,-374.0
+cia_i-maps-271,impact,47007,52002,-427.0
+cia_i-maps-271,impact,47007,52003,-370.0
+cia_i-maps-271,impact,47008,52000,-291.0
+cia_i-maps-271,impact,47008,52001,-421.0
+cia_i-maps-271,impact,47008,52002,-380.0
+cia_i-maps-271,impact,47008,52003,-451.0
+cia_i-maps-271,impact,47010,52000,-524.0
+cia_i-maps-271,impact,47010,52001,-479.0
+cia_i-maps-271,impact,47010,52002,-433.0
+cia_i-maps-271,impact,47010,52003,-427.0
+cia_i-maps-271,impact,47011,52000,-316.0
+cia_i-maps-271,impact,47011,52001,-248.0
+cia_i-maps-271,impact,47011,52002,-342.0
+cia_i-maps-271,impact,47011,52003,-551.0
+cia_i-maps-271,impact,47012,52000,-310.0
+cia_i-maps-271,impact,47012,52001,-566.0
+cia_i-maps-271,impact,47012,52002,-368.0
+cia_i-maps-271,impact,47012,52003,-206.0
+cia_i-maps-271,impact,47013,52000,-387.0
+cia_i-maps-271,impact,47013,52001,-363.0
+cia_i-maps-271,impact,47013,52002,-311.0
+cia_i-maps-271,impact,47013,52003,-465.0
+cia_i-maps-271,impact,47014,52000,-450.0
+cia_i-maps-271,impact,47014,52001,-489.0
+cia_i-maps-271,impact,47014,52002,-492.0
+cia_i-maps-271,impact,47014,52003,-495.0
+cia_i-maps-271,impact,47015,52000,-640.0
+cia_i-maps-271,impact,47015,52001,-251.0
+cia_i-maps-271,impact,47015,52002,-301.0
+cia_i-maps-271,impact,47015,52003,-352.0
+cia_i-maps-271,impact,47016,52000,-366.0
+cia_i-maps-271,impact,47016,52001,-379.0
+cia_i-maps-271,impact,47016,52002,-263.0
+cia_i-maps-271,impact,47016,52003,-443.0
+cia_i-maps-271,impact,47017,52000,-238.0
+cia_i-maps-271,impact,47017,52001,-447.0
+cia_i-maps-271,impact,47017,52002,-378.0
+cia_i-maps-271,impact,47017,52003,-419.0
+cia_i-maps-271,impact,47018,52000,-268.0
+cia_i-maps-271,impact,47018,52001,-306.0
+cia_i-maps-271,impact,47018,52002,-297.0
+cia_i-maps-271,impact,47018,52003,-405.0
+cia_i-maps-271,impact,47019,52000,-311.0
+cia_i-maps-271,impact,47019,52001,-219.0
+cia_i-maps-271,impact,47019,52002,-556.0
+cia_i-maps-271,impact,47019,52003,-413.0
+cia_i-maps-271,impact,47020,52000,-448.0
+cia_i-maps-271,impact,47020,52001,-449.0
+cia_i-maps-271,impact,47020,52002,-556.0
+cia_i-maps-271,impact,47020,52003,-302.0
+aggressive-maps-314,cia_a,47000,52000,-470.0
+aggressive-maps-314,cia_a,47000,52001,-670.0
+aggressive-maps-314,cia_a,47000,52002,-570.0
+aggressive-maps-314,cia_a,47000,52003,-624.0
+aggressive-maps-314,cia_a,47001,52000,-621.0
+aggressive-maps-314,cia_a,47001,52001,-569.0
+aggressive-maps-314,cia_a,47001,52002,-366.0
+aggressive-maps-314,cia_a,47001,52003,-386.0
+aggressive-maps-314,cia_a,47002,52000,-874.0
+aggressive-maps-314,cia_a,47002,52001,-964.0
+aggressive-maps-314,cia_a,47002,52002,-752.0
+aggressive-maps-314,cia_a,47002,52003,-911.0
+aggressive-maps-314,cia_a,47003,52000,-573.0
+aggressive-maps-314,cia_a,47003,52001,-244.0
+aggressive-maps-314,cia_a,47003,52002,-284.0
+aggressive-maps-314,cia_a,47003,52003,-376.0
+aggressive-maps-314,cia_a,47004,52000,-1089.0
+aggressive-maps-314,cia_a,47004,52001,-369.0
+aggressive-maps-314,cia_a,47004,52002,-509.0
+aggressive-maps-314,cia_a,47004,52003,-331.0
+aggressive-maps-314,cia_a,47005,52000,-615.0
+aggressive-maps-314,cia_a,47005,52001,-487.0
+aggressive-maps-314,cia_a,47005,52002,-519.0
+aggressive-maps-314,cia_a,47005,52003,-616.0
+aggressive-maps-314,cia_a,47006,52000,-346.0
+aggressive-maps-314,cia_a,47006,52001,-712.0
+aggressive-maps-314,cia_a,47006,52002,-838.0
+aggressive-maps-314,cia_a,47006,52003,-373.0
+aggressive-maps-314,cia_a,47007,52000,-901.0
+aggressive-maps-314,cia_a,47007,52001,-579.0
+aggressive-maps-314,cia_a,47007,52002,-345.0
+aggressive-maps-314,cia_a,47007,52003,-332.0
+aggressive-maps-314,cia_a,47008,52000,-889.0
+aggressive-maps-314,cia_a,47008,52001,-539.0
+aggressive-maps-314,cia_a,47008,52002,-299.0
+aggressive-maps-314,cia_a,47008,52003,-918.0
+aggressive-maps-314,cia_a,47010,52000,-800.0
+aggressive-maps-314,cia_a,47010,52001,-859.0
+aggressive-maps-314,cia_a,47010,52002,-626.0
+aggressive-maps-314,cia_a,47010,52003,-565.0
+aggressive-maps-314,cia_a,47011,52000,-766.0
+aggressive-maps-314,cia_a,47011,52001,-405.0
+aggressive-maps-314,cia_a,47011,52002,-1100.0
+aggressive-maps-314,cia_a,47011,52003,-440.0
+aggressive-maps-314,cia_a,47012,52000,-747.0
+aggressive-maps-314,cia_a,47012,52001,-644.0
+aggressive-maps-314,cia_a,47012,52002,-432.0
+aggressive-maps-314,cia_a,47012,52003,-407.0
+aggressive-maps-314,cia_a,47013,52000,-725.0
+aggressive-maps-314,cia_a,47013,52001,-323.0
+aggressive-maps-314,cia_a,47013,52002,-473.0
+aggressive-maps-314,cia_a,47013,52003,-947.0
+aggressive-maps-314,cia_a,47014,52000,-573.0
+aggressive-maps-314,cia_a,47014,52001,-830.0
+aggressive-maps-314,cia_a,47014,52002,-600.0
+aggressive-maps-314,cia_a,47014,52003,-1036.0
+aggressive-maps-314,cia_a,47015,52000,-496.0
+aggressive-maps-314,cia_a,47015,52001,-413.0
+aggressive-maps-314,cia_a,47015,52002,-296.0
+aggressive-maps-314,cia_a,47015,52003,-429.0
+aggressive-maps-314,cia_a,47016,52000,-671.0
+aggressive-maps-314,cia_a,47016,52001,-588.0
+aggressive-maps-314,cia_a,47016,52002,-762.0
+aggressive-maps-314,cia_a,47016,52003,-541.0
+aggressive-maps-314,cia_a,47017,52000,-544.0
+aggressive-maps-314,cia_a,47017,52001,-247.0
+aggressive-maps-314,cia_a,47017,52002,-624.0
+aggressive-maps-314,cia_a,47017,52003,-744.0
+aggressive-maps-314,cia_a,47018,52000,-777.0
+aggressive-maps-314,cia_a,47018,52001,-711.0
+aggressive-maps-314,cia_a,47018,52002,-455.0
+aggressive-maps-314,cia_a,47018,52003,-746.0
+aggressive-maps-314,cia_a,47019,52000,-1208.0
+aggressive-maps-314,cia_a,47019,52001,-469.0
+aggressive-maps-314,cia_a,47019,52002,-524.0
+aggressive-maps-314,cia_a,47019,52003,-1335.0
+aggressive-maps-314,cia_a,47020,52000,-403.0
+aggressive-maps-314,cia_a,47020,52001,-330.0
+aggressive-maps-314,cia_a,47020,52002,-656.0
+aggressive-maps-314,cia_a,47020,52003,-204.0
+aggressive-maps-314,co-trained,47000,52000,-2206.0
+aggressive-maps-314,co-trained,47000,52001,-2348.0
+aggressive-maps-314,co-trained,47000,52002,-2057.0
+aggressive-maps-314,co-trained,47000,52003,-3048.0
+aggressive-maps-314,co-trained,47001,52000,-2403.0
+aggressive-maps-314,co-trained,47001,52001,-2782.0
+aggressive-maps-314,co-trained,47001,52002,-2545.0
+aggressive-maps-314,co-trained,47001,52003,-3259.0
+aggressive-maps-314,co-trained,47002,52000,-2794.0
+aggressive-maps-314,co-trained,47002,52001,-3417.0
+aggressive-maps-314,co-trained,47002,52002,-2725.0
+aggressive-maps-314,co-trained,47002,52003,-2827.0
+aggressive-maps-314,co-trained,47003,52000,-2878.0
+aggressive-maps-314,co-trained,47003,52001,-2824.0
+aggressive-maps-314,co-trained,47003,52002,-1980.0
+aggressive-maps-314,co-trained,47003,52003,-1905.0
+aggressive-maps-314,co-trained,47004,52000,-2658.0
+aggressive-maps-314,co-trained,47004,52001,-3684.0
+aggressive-maps-314,co-trained,47004,52002,-2419.0
+aggressive-maps-314,co-trained,47004,52003,-3899.0
+aggressive-maps-314,co-trained,47005,52000,-1791.0
+aggressive-maps-314,co-trained,47005,52001,-1458.0
+aggressive-maps-314,co-trained,47005,52002,-1745.0
+aggressive-maps-314,co-trained,47005,52003,-1683.0
+aggressive-maps-314,co-trained,47006,52000,-1722.0
+aggressive-maps-314,co-trained,47006,52001,-2544.0
+aggressive-maps-314,co-trained,47006,52002,-2177.0
+aggressive-maps-314,co-trained,47006,52003,-2350.0
+aggressive-maps-314,co-trained,47007,52000,-3328.0
+aggressive-maps-314,co-trained,47007,52001,-2774.0
+aggressive-maps-314,co-trained,47007,52002,-2344.0
+aggressive-maps-314,co-trained,47007,52003,-2453.0
+aggressive-maps-314,co-trained,47008,52000,-3032.0
+aggressive-maps-314,co-trained,47008,52001,-2783.0
+aggressive-maps-314,co-trained,47008,52002,-1530.0
+aggressive-maps-314,co-trained,47008,52003,-2192.0
+aggressive-maps-314,co-trained,47010,52000,-3617.0
+aggressive-maps-314,co-trained,47010,52001,-2946.0
+aggressive-maps-314,co-trained,47010,52002,-2889.0
+aggressive-maps-314,co-trained,47010,52003,-4298.0
+aggressive-maps-314,co-trained,47011,52000,-2906.0
+aggressive-maps-314,co-trained,47011,52001,-3403.0
+aggressive-maps-314,co-trained,47011,52002,-3068.0
+aggressive-maps-314,co-trained,47011,52003,-3712.0
+aggressive-maps-314,co-trained,47012,52000,-2143.0
+aggressive-maps-314,co-trained,47012,52001,-2599.0
+aggressive-maps-314,co-trained,47012,52002,-1644.0
+aggressive-maps-314,co-trained,47012,52003,-2342.0
+aggressive-maps-314,co-trained,47013,52000,-3640.0
+aggressive-maps-314,co-trained,47013,52001,-2965.0
+aggressive-maps-314,co-trained,47013,52002,-3451.0
+aggressive-maps-314,co-trained,47013,52003,-3638.0
+aggressive-maps-314,co-trained,47014,52000,-2065.0
+aggressive-maps-314,co-trained,47014,52001,-2096.0
+aggressive-maps-314,co-trained,47014,52002,-1870.0
+aggressive-maps-314,co-trained,47014,52003,-2340.0
+aggressive-maps-314,co-trained,47015,52000,-2954.0
+aggressive-maps-314,co-trained,47015,52001,-2995.0
+aggressive-maps-314,co-trained,47015,52002,-3415.0
+aggressive-maps-314,co-trained,47015,52003,-3765.0
+aggressive-maps-314,co-trained,47016,52000,-2934.0
+aggressive-maps-314,co-trained,47016,52001,-2431.0
+aggressive-maps-314,co-trained,47016,52002,-2759.0
+aggressive-maps-314,co-trained,47016,52003,-3368.0
+aggressive-maps-314,co-trained,47017,52000,-2751.0
+aggressive-maps-314,co-trained,47017,52001,-3330.0
+aggressive-maps-314,co-trained,47017,52002,-2938.0
+aggressive-maps-314,co-trained,47017,52003,-2658.0
+aggressive-maps-314,co-trained,47018,52000,-2410.0
+aggressive-maps-314,co-trained,47018,52001,-2555.0
+aggressive-maps-314,co-trained,47018,52002,-3196.0
+aggressive-maps-314,co-trained,47018,52003,-3491.0
+aggressive-maps-314,co-trained,47019,52000,-4420.0
+aggressive-maps-314,co-trained,47019,52001,-3480.0
+aggressive-maps-314,co-trained,47019,52002,-3637.0
+aggressive-maps-314,co-trained,47019,52003,-3349.0
+aggressive-maps-314,co-trained,47020,52000,-3162.0
+aggressive-maps-314,co-trained,47020,52001,-2596.0
+aggressive-maps-314,co-trained,47020,52002,-2215.0
+aggressive-maps-314,co-trained,47020,52003,-2436.0
+aggressive-maps-314,fsm,47000,52000,-565.0
+aggressive-maps-314,fsm,47000,52001,-239.0
+aggressive-maps-314,fsm,47000,52002,-614.0
+aggressive-maps-314,fsm,47000,52003,-984.0
+aggressive-maps-314,fsm,47001,52000,-666.0
+aggressive-maps-314,fsm,47001,52001,-514.0
+aggressive-maps-314,fsm,47001,52002,-512.0
+aggressive-maps-314,fsm,47001,52003,-309.0
+aggressive-maps-314,fsm,47002,52000,-398.0
+aggressive-maps-314,fsm,47002,52001,-1059.0
+aggressive-maps-314,fsm,47002,52002,-809.0
+aggressive-maps-314,fsm,47002,52003,-774.0
+aggressive-maps-314,fsm,47003,52000,-238.0
+aggressive-maps-314,fsm,47003,52001,-173.0
+aggressive-maps-314,fsm,47003,52002,-275.0
+aggressive-maps-314,fsm,47003,52003,-681.0
+aggressive-maps-314,fsm,47004,52000,-655.0
+aggressive-maps-314,fsm,47004,52001,-479.0
+aggressive-maps-314,fsm,47004,52002,-990.0
+aggressive-maps-314,fsm,47004,52003,-549.0
+aggressive-maps-314,fsm,47005,52000,-428.0
+aggressive-maps-314,fsm,47005,52001,-345.0
+aggressive-maps-314,fsm,47005,52002,-179.0
+aggressive-maps-314,fsm,47005,52003,-647.0
+aggressive-maps-314,fsm,47006,52000,-273.0
+aggressive-maps-314,fsm,47006,52001,-433.0
+aggressive-maps-314,fsm,47006,52002,-341.0
+aggressive-maps-314,fsm,47006,52003,-384.0
+aggressive-maps-314,fsm,47007,52000,-858.0
+aggressive-maps-314,fsm,47007,52001,-268.0
+aggressive-maps-314,fsm,47007,52002,-318.0
+aggressive-maps-314,fsm,47007,52003,-300.0
+aggressive-maps-314,fsm,47008,52000,-402.0
+aggressive-maps-314,fsm,47008,52001,-190.0
+aggressive-maps-314,fsm,47008,52002,-203.0
+aggressive-maps-314,fsm,47008,52003,-498.0
+aggressive-maps-314,fsm,47010,52000,-391.0
+aggressive-maps-314,fsm,47010,52001,-1057.0
+aggressive-maps-314,fsm,47010,52002,-772.0
+aggressive-maps-314,fsm,47010,52003,-1247.0
+aggressive-maps-314,fsm,47011,52000,-1371.0
+aggressive-maps-314,fsm,47011,52001,-510.0
+aggressive-maps-314,fsm,47011,52002,-848.0
+aggressive-maps-314,fsm,47011,52003,-326.0
+aggressive-maps-314,fsm,47012,52000,-553.0
+aggressive-maps-314,fsm,47012,52001,-629.0
+aggressive-maps-314,fsm,47012,52002,-189.0
+aggressive-maps-314,fsm,47012,52003,-794.0
+aggressive-maps-314,fsm,47013,52000,-341.0
+aggressive-maps-314,fsm,47013,52001,-640.0
+aggressive-maps-314,fsm,47013,52002,-443.0
+aggressive-maps-314,fsm,47013,52003,-882.0
+aggressive-maps-314,fsm,47014,52000,-614.0
+aggressive-maps-314,fsm,47014,52001,-730.0
+aggressive-maps-314,fsm,47014,52002,-384.0
+aggressive-maps-314,fsm,47014,52003,-396.0
+aggressive-maps-314,fsm,47015,52000,-255.0
+aggressive-maps-314,fsm,47015,52001,-220.0
+aggressive-maps-314,fsm,47015,52002,-224.0
+aggressive-maps-314,fsm,47015,52003,-264.0
+aggressive-maps-314,fsm,47016,52000,-251.0
+aggressive-maps-314,fsm,47016,52001,-451.0
+aggressive-maps-314,fsm,47016,52002,-799.0
+aggressive-maps-314,fsm,47016,52003,-267.0
+aggressive-maps-314,fsm,47017,52000,-286.0
+aggressive-maps-314,fsm,47017,52001,-347.0
+aggressive-maps-314,fsm,47017,52002,-368.0
+aggressive-maps-314,fsm,47017,52003,-456.0
+aggressive-maps-314,fsm,47018,52000,-619.0
+aggressive-maps-314,fsm,47018,52001,-328.0
+aggressive-maps-314,fsm,47018,52002,-361.0
+aggressive-maps-314,fsm,47018,52003,-578.0
+aggressive-maps-314,fsm,47019,52000,-856.0
+aggressive-maps-314,fsm,47019,52001,-383.0
+aggressive-maps-314,fsm,47019,52002,-884.0
+aggressive-maps-314,fsm,47019,52003,-1122.0
+aggressive-maps-314,fsm,47020,52000,-378.0
+aggressive-maps-314,fsm,47020,52001,-242.0
+aggressive-maps-314,fsm,47020,52002,-577.0
+aggressive-maps-314,fsm,47020,52003,-266.0
+aggressive-maps-314,impact,47000,52000,-450.0
+aggressive-maps-314,impact,47000,52001,-311.0
+aggressive-maps-314,impact,47000,52002,-610.0
+aggressive-maps-314,impact,47000,52003,-328.0
+aggressive-maps-314,impact,47001,52000,-456.0
+aggressive-maps-314,impact,47001,52001,-390.0
+aggressive-maps-314,impact,47001,52002,-373.0
+aggressive-maps-314,impact,47001,52003,-426.0
+aggressive-maps-314,impact,47002,52000,-342.0
+aggressive-maps-314,impact,47002,52001,-644.0
+aggressive-maps-314,impact,47002,52002,-296.0
+aggressive-maps-314,impact,47002,52003,-499.0
+aggressive-maps-314,impact,47003,52000,-266.0
+aggressive-maps-314,impact,47003,52001,-284.0
+aggressive-maps-314,impact,47003,52002,-302.0
+aggressive-maps-314,impact,47003,52003,-430.0
+aggressive-maps-314,impact,47004,52000,-394.0
+aggressive-maps-314,impact,47004,52001,-280.0
+aggressive-maps-314,impact,47004,52002,-552.0
+aggressive-maps-314,impact,47004,52003,-426.0
+aggressive-maps-314,impact,47005,52000,-429.0
+aggressive-maps-314,impact,47005,52001,-442.0
+aggressive-maps-314,impact,47005,52002,-288.0
+aggressive-maps-314,impact,47005,52003,-210.0
+aggressive-maps-314,impact,47006,52000,-231.0
+aggressive-maps-314,impact,47006,52001,-213.0
+aggressive-maps-314,impact,47006,52002,-437.0
+aggressive-maps-314,impact,47006,52003,-203.0
+aggressive-maps-314,impact,47007,52000,-698.0
+aggressive-maps-314,impact,47007,52001,-233.0
+aggressive-maps-314,impact,47007,52002,-406.0
+aggressive-maps-314,impact,47007,52003,-481.0
+aggressive-maps-314,impact,47008,52000,-337.0
+aggressive-maps-314,impact,47008,52001,-229.0
+aggressive-maps-314,impact,47008,52002,-292.0
+aggressive-maps-314,impact,47008,52003,-398.0
+aggressive-maps-314,impact,47010,52000,-366.0
+aggressive-maps-314,impact,47010,52001,-596.0
+aggressive-maps-314,impact,47010,52002,-359.0
+aggressive-maps-314,impact,47010,52003,-549.0
+aggressive-maps-314,impact,47011,52000,-414.0
+aggressive-maps-314,impact,47011,52001,-352.0
+aggressive-maps-314,impact,47011,52002,-330.0
+aggressive-maps-314,impact,47011,52003,-267.0
+aggressive-maps-314,impact,47012,52000,-295.0
+aggressive-maps-314,impact,47012,52001,-320.0
+aggressive-maps-314,impact,47012,52002,-255.0
+aggressive-maps-314,impact,47012,52003,-367.0
+aggressive-maps-314,impact,47013,52000,-235.0
+aggressive-maps-314,impact,47013,52001,-314.0
+aggressive-maps-314,impact,47013,52002,-351.0
+aggressive-maps-314,impact,47013,52003,-489.0
+aggressive-maps-314,impact,47014,52000,-675.0
+aggressive-maps-314,impact,47014,52001,-534.0
+aggressive-maps-314,impact,47014,52002,-459.0
+aggressive-maps-314,impact,47014,52003,-457.0
+aggressive-maps-314,impact,47015,52000,-328.0
+aggressive-maps-314,impact,47015,52001,-263.0
+aggressive-maps-314,impact,47015,52002,-205.0
+aggressive-maps-314,impact,47015,52003,-321.0
+aggressive-maps-314,impact,47016,52000,-210.0
+aggressive-maps-314,impact,47016,52001,-333.0
+aggressive-maps-314,impact,47016,52002,-509.0
+aggressive-maps-314,impact,47016,52003,-247.0
+aggressive-maps-314,impact,47017,52000,-193.0
+aggressive-maps-314,impact,47017,52001,-377.0
+aggressive-maps-314,impact,47017,52002,-347.0
+aggressive-maps-314,impact,47017,52003,-353.0
+aggressive-maps-314,impact,47018,52000,-391.0
+aggressive-maps-314,impact,47018,52001,-244.0
+aggressive-maps-314,impact,47018,52002,-358.0
+aggressive-maps-314,impact,47018,52003,-395.0
+aggressive-maps-314,impact,47019,52000,-551.0
+aggressive-maps-314,impact,47019,52001,-299.0
+aggressive-maps-314,impact,47019,52002,-345.0
+aggressive-maps-314,impact,47019,52003,-445.0
+aggressive-maps-314,impact,47020,52000,-331.0
+aggressive-maps-314,impact,47020,52001,-368.0
+aggressive-maps-314,impact,47020,52002,-448.0
+aggressive-maps-314,impact,47020,52003,-415.0
+H-MARL Expert,cia_a,47000,52000,-105.0
+H-MARL Expert,cia_a,47000,52001,-99.0
+H-MARL Expert,cia_a,47000,52002,-162.0
+H-MARL Expert,cia_a,47000,52003,-120.0
+H-MARL Expert,cia_a,47001,52000,-140.0
+H-MARL Expert,cia_a,47001,52001,-83.0
+H-MARL Expert,cia_a,47001,52002,-103.0
+H-MARL Expert,cia_a,47001,52003,-89.0
+H-MARL Expert,cia_a,47002,52000,-85.0
+H-MARL Expert,cia_a,47002,52001,-68.0
+H-MARL Expert,cia_a,47002,52002,-93.0
+H-MARL Expert,cia_a,47002,52003,-99.0
+H-MARL Expert,cia_a,47003,52000,-141.0
+H-MARL Expert,cia_a,47003,52001,-99.0
+H-MARL Expert,cia_a,47003,52002,-179.0
+H-MARL Expert,cia_a,47003,52003,-141.0
+H-MARL Expert,cia_a,47004,52000,-93.0
+H-MARL Expert,cia_a,47004,52001,-158.0
+H-MARL Expert,cia_a,47004,52002,-167.0
+H-MARL Expert,cia_a,47004,52003,-173.0
+H-MARL Expert,cia_a,47005,52000,-63.0
+H-MARL Expert,cia_a,47005,52001,-67.0
+H-MARL Expert,cia_a,47005,52002,-107.0
+H-MARL Expert,cia_a,47005,52003,-111.0
+H-MARL Expert,cia_a,47006,52000,-171.0
+H-MARL Expert,cia_a,47006,52001,-57.0
+H-MARL Expert,cia_a,47006,52002,-140.0
+H-MARL Expert,cia_a,47006,52003,-147.0
+H-MARL Expert,cia_a,47007,52000,-103.0
+H-MARL Expert,cia_a,47007,52001,-64.0
+H-MARL Expert,cia_a,47007,52002,-65.0
+H-MARL Expert,cia_a,47007,52003,-97.0
+H-MARL Expert,cia_a,47008,52000,-138.0
+H-MARL Expert,cia_a,47008,52001,-74.0
+H-MARL Expert,cia_a,47008,52002,-97.0
+H-MARL Expert,cia_a,47008,52003,-127.0
+H-MARL Expert,cia_a,47010,52000,-94.0
+H-MARL Expert,cia_a,47010,52001,-80.0
+H-MARL Expert,cia_a,47010,52002,-120.0
+H-MARL Expert,cia_a,47010,52003,-125.0
+H-MARL Expert,cia_a,47011,52000,-66.0
+H-MARL Expert,cia_a,47011,52001,-128.0
+H-MARL Expert,cia_a,47011,52002,-104.0
+H-MARL Expert,cia_a,47011,52003,-165.0
+H-MARL Expert,cia_a,47012,52000,-113.0
+H-MARL Expert,cia_a,47012,52001,-54.0
+H-MARL Expert,cia_a,47012,52002,-113.0
+H-MARL Expert,cia_a,47012,52003,-90.0
+H-MARL Expert,cia_a,47013,52000,-54.0
+H-MARL Expert,cia_a,47013,52001,-46.0
+H-MARL Expert,cia_a,47013,52002,-109.0
+H-MARL Expert,cia_a,47013,52003,-94.0
+H-MARL Expert,cia_a,47014,52000,-201.0
+H-MARL Expert,cia_a,47014,52001,-131.0
+H-MARL Expert,cia_a,47014,52002,-129.0
+H-MARL Expert,cia_a,47014,52003,-212.0
+H-MARL Expert,cia_a,47015,52000,-97.0
+H-MARL Expert,cia_a,47015,52001,-82.0
+H-MARL Expert,cia_a,47015,52002,-126.0
+H-MARL Expert,cia_a,47015,52003,-218.0
+H-MARL Expert,cia_a,47016,52000,-59.0
+H-MARL Expert,cia_a,47016,52001,-57.0
+H-MARL Expert,cia_a,47016,52002,-90.0
+H-MARL Expert,cia_a,47016,52003,-168.0
+H-MARL Expert,cia_a,47017,52000,-126.0
+H-MARL Expert,cia_a,47017,52001,-65.0
+H-MARL Expert,cia_a,47017,52002,-37.0
+H-MARL Expert,cia_a,47017,52003,-85.0
+H-MARL Expert,cia_a,47018,52000,-74.0
+H-MARL Expert,cia_a,47018,52001,-68.0
+H-MARL Expert,cia_a,47018,52002,-79.0
+H-MARL Expert,cia_a,47018,52003,-144.0
+H-MARL Expert,cia_a,47019,52000,-67.0
+H-MARL Expert,cia_a,47019,52001,-140.0
+H-MARL Expert,cia_a,47019,52002,-84.0
+H-MARL Expert,cia_a,47019,52003,-227.0
+H-MARL Expert,cia_a,47020,52000,-125.0
+H-MARL Expert,cia_a,47020,52001,-154.0
+H-MARL Expert,cia_a,47020,52002,-162.0
+H-MARL Expert,cia_a,47020,52003,-102.0
+H-MARL Expert,co-trained,47000,52000,-956.0
+H-MARL Expert,co-trained,47000,52001,-974.0
+H-MARL Expert,co-trained,47000,52002,-1038.0
+H-MARL Expert,co-trained,47000,52003,-998.0
+H-MARL Expert,co-trained,47001,52000,-1412.0
+H-MARL Expert,co-trained,47001,52001,-1285.0
+H-MARL Expert,co-trained,47001,52002,-1278.0
+H-MARL Expert,co-trained,47001,52003,-1265.0
+H-MARL Expert,co-trained,47002,52000,-973.0
+H-MARL Expert,co-trained,47002,52001,-1085.0
+H-MARL Expert,co-trained,47002,52002,-986.0
+H-MARL Expert,co-trained,47002,52003,-1351.0
+H-MARL Expert,co-trained,47003,52000,-937.0
+H-MARL Expert,co-trained,47003,52001,-1384.0
+H-MARL Expert,co-trained,47003,52002,-1817.0
+H-MARL Expert,co-trained,47003,52003,-1069.0
+H-MARL Expert,co-trained,47004,52000,-989.0
+H-MARL Expert,co-trained,47004,52001,-1355.0
+H-MARL Expert,co-trained,47004,52002,-1205.0
+H-MARL Expert,co-trained,47004,52003,-1378.0
+H-MARL Expert,co-trained,47005,52000,-691.0
+H-MARL Expert,co-trained,47005,52001,-568.0
+H-MARL Expert,co-trained,47005,52002,-614.0
+H-MARL Expert,co-trained,47005,52003,-534.0
+H-MARL Expert,co-trained,47006,52000,-1044.0
+H-MARL Expert,co-trained,47006,52001,-784.0
+H-MARL Expert,co-trained,47006,52002,-894.0
+H-MARL Expert,co-trained,47006,52003,-1296.0
+H-MARL Expert,co-trained,47007,52000,-739.0
+H-MARL Expert,co-trained,47007,52001,-914.0
+H-MARL Expert,co-trained,47007,52002,-968.0
+H-MARL Expert,co-trained,47007,52003,-847.0
+H-MARL Expert,co-trained,47008,52000,-873.0
+H-MARL Expert,co-trained,47008,52001,-630.0
+H-MARL Expert,co-trained,47008,52002,-810.0
+H-MARL Expert,co-trained,47008,52003,-975.0
+H-MARL Expert,co-trained,47010,52000,-2023.0
+H-MARL Expert,co-trained,47010,52001,-1416.0
+H-MARL Expert,co-trained,47010,52002,-2246.0
+H-MARL Expert,co-trained,47010,52003,-1686.0
+H-MARL Expert,co-trained,47011,52000,-2456.0
+H-MARL Expert,co-trained,47011,52001,-1605.0
+H-MARL Expert,co-trained,47011,52002,-1838.0
+H-MARL Expert,co-trained,47011,52003,-1889.0
+H-MARL Expert,co-trained,47012,52000,-1196.0
+H-MARL Expert,co-trained,47012,52001,-1501.0
+H-MARL Expert,co-trained,47012,52002,-1106.0
+H-MARL Expert,co-trained,47012,52003,-995.0
+H-MARL Expert,co-trained,47013,52000,-1906.0
+H-MARL Expert,co-trained,47013,52001,-1746.0
+H-MARL Expert,co-trained,47013,52002,-1727.0
+H-MARL Expert,co-trained,47013,52003,-2572.0
+H-MARL Expert,co-trained,47014,52000,-924.0
+H-MARL Expert,co-trained,47014,52001,-984.0
+H-MARL Expert,co-trained,47014,52002,-831.0
+H-MARL Expert,co-trained,47014,52003,-1232.0
+H-MARL Expert,co-trained,47015,52000,-1396.0
+H-MARL Expert,co-trained,47015,52001,-1320.0
+H-MARL Expert,co-trained,47015,52002,-1432.0
+H-MARL Expert,co-trained,47015,52003,-2030.0
+H-MARL Expert,co-trained,47016,52000,-1633.0
+H-MARL Expert,co-trained,47016,52001,-1209.0
+H-MARL Expert,co-trained,47016,52002,-1135.0
+H-MARL Expert,co-trained,47016,52003,-1235.0
+H-MARL Expert,co-trained,47017,52000,-1564.0
+H-MARL Expert,co-trained,47017,52001,-2349.0
+H-MARL Expert,co-trained,47017,52002,-564.0
+H-MARL Expert,co-trained,47017,52003,-1315.0
+H-MARL Expert,co-trained,47018,52000,-1546.0
+H-MARL Expert,co-trained,47018,52001,-1036.0
+H-MARL Expert,co-trained,47018,52002,-934.0
+H-MARL Expert,co-trained,47018,52003,-2190.0
+H-MARL Expert,co-trained,47019,52000,-1673.0
+H-MARL Expert,co-trained,47019,52001,-1610.0
+H-MARL Expert,co-trained,47019,52002,-1672.0
+H-MARL Expert,co-trained,47019,52003,-2364.0
+H-MARL Expert,co-trained,47020,52000,-1083.0
+H-MARL Expert,co-trained,47020,52001,-1416.0
+H-MARL Expert,co-trained,47020,52002,-870.0
+H-MARL Expert,co-trained,47020,52003,-681.0
+H-MARL Expert,fsm,47000,52000,-43.0
+H-MARL Expert,fsm,47000,52001,-91.0
+H-MARL Expert,fsm,47000,52002,-118.0
+H-MARL Expert,fsm,47000,52003,-72.0
+H-MARL Expert,fsm,47001,52000,-80.0
+H-MARL Expert,fsm,47001,52001,-82.0
+H-MARL Expert,fsm,47001,52002,-94.0
+H-MARL Expert,fsm,47001,52003,-67.0
+H-MARL Expert,fsm,47002,52000,-62.0
+H-MARL Expert,fsm,47002,52001,-50.0
+H-MARL Expert,fsm,47002,52002,-89.0
+H-MARL Expert,fsm,47002,52003,-64.0
+H-MARL Expert,fsm,47003,52000,-116.0
+H-MARL Expert,fsm,47003,52001,-99.0
+H-MARL Expert,fsm,47003,52002,-179.0
+H-MARL Expert,fsm,47003,52003,-130.0
+H-MARL Expert,fsm,47004,52000,-116.0
+H-MARL Expert,fsm,47004,52001,-80.0
+H-MARL Expert,fsm,47004,52002,-152.0
+H-MARL Expert,fsm,47004,52003,-148.0
+H-MARL Expert,fsm,47005,52000,-75.0
+H-MARL Expert,fsm,47005,52001,-55.0
+H-MARL Expert,fsm,47005,52002,-93.0
+H-MARL Expert,fsm,47005,52003,-80.0
+H-MARL Expert,fsm,47006,52000,-80.0
+H-MARL Expert,fsm,47006,52001,-39.0
+H-MARL Expert,fsm,47006,52002,-93.0
+H-MARL Expert,fsm,47006,52003,-47.0
+H-MARL Expert,fsm,47007,52000,-77.0
+H-MARL Expert,fsm,47007,52001,-47.0
+H-MARL Expert,fsm,47007,52002,-65.0
+H-MARL Expert,fsm,47007,52003,-79.0
+H-MARL Expert,fsm,47008,52000,-114.0
+H-MARL Expert,fsm,47008,52001,-67.0
+H-MARL Expert,fsm,47008,52002,-73.0
+H-MARL Expert,fsm,47008,52003,-87.0
+H-MARL Expert,fsm,47010,52000,-73.0
+H-MARL Expert,fsm,47010,52001,-80.0
+H-MARL Expert,fsm,47010,52002,-125.0
+H-MARL Expert,fsm,47010,52003,-51.0
+H-MARL Expert,fsm,47011,52000,-124.0
+H-MARL Expert,fsm,47011,52001,-119.0
+H-MARL Expert,fsm,47011,52002,-94.0
+H-MARL Expert,fsm,47011,52003,-68.0
+H-MARL Expert,fsm,47012,52000,-59.0
+H-MARL Expert,fsm,47012,52001,-40.0
+H-MARL Expert,fsm,47012,52002,-93.0
+H-MARL Expert,fsm,47012,52003,-77.0
+H-MARL Expert,fsm,47013,52000,-66.0
+H-MARL Expert,fsm,47013,52001,-38.0
+H-MARL Expert,fsm,47013,52002,-110.0
+H-MARL Expert,fsm,47013,52003,-68.0
+H-MARL Expert,fsm,47014,52000,-159.0
+H-MARL Expert,fsm,47014,52001,-120.0
+H-MARL Expert,fsm,47014,52002,-148.0
+H-MARL Expert,fsm,47014,52003,-159.0
+H-MARL Expert,fsm,47015,52000,-115.0
+H-MARL Expert,fsm,47015,52001,-65.0
+H-MARL Expert,fsm,47015,52002,-99.0
+H-MARL Expert,fsm,47015,52003,-64.0
+H-MARL Expert,fsm,47016,52000,-65.0
+H-MARL Expert,fsm,47016,52001,-72.0
+H-MARL Expert,fsm,47016,52002,-80.0
+H-MARL Expert,fsm,47016,52003,-71.0
+H-MARL Expert,fsm,47017,52000,-49.0
+H-MARL Expert,fsm,47017,52001,-41.0
+H-MARL Expert,fsm,47017,52002,-58.0
+H-MARL Expert,fsm,47017,52003,-49.0
+H-MARL Expert,fsm,47018,52000,-62.0
+H-MARL Expert,fsm,47018,52001,-56.0
+H-MARL Expert,fsm,47018,52002,-73.0
+H-MARL Expert,fsm,47018,52003,-51.0
+H-MARL Expert,fsm,47019,52000,-62.0
+H-MARL Expert,fsm,47019,52001,-56.0
+H-MARL Expert,fsm,47019,52002,-77.0
+H-MARL Expert,fsm,47019,52003,-164.0
+H-MARL Expert,fsm,47020,52000,-171.0
+H-MARL Expert,fsm,47020,52001,-196.0
+H-MARL Expert,fsm,47020,52002,-124.0
+H-MARL Expert,fsm,47020,52003,-77.0
+H-MARL Expert,impact,47000,52000,-89.0
+H-MARL Expert,impact,47000,52001,-168.0
+H-MARL Expert,impact,47000,52002,-179.0
+H-MARL Expert,impact,47000,52003,-102.0
+H-MARL Expert,impact,47001,52000,-130.0
+H-MARL Expert,impact,47001,52001,-108.0
+H-MARL Expert,impact,47001,52002,-145.0
+H-MARL Expert,impact,47001,52003,-93.0
+H-MARL Expert,impact,47002,52000,-84.0
+H-MARL Expert,impact,47002,52001,-84.0
+H-MARL Expert,impact,47002,52002,-128.0
+H-MARL Expert,impact,47002,52003,-107.0
+H-MARL Expert,impact,47003,52000,-187.0
+H-MARL Expert,impact,47003,52001,-195.0
+H-MARL Expert,impact,47003,52002,-216.0
+H-MARL Expert,impact,47003,52003,-183.0
+H-MARL Expert,impact,47004,52000,-188.0
+H-MARL Expert,impact,47004,52001,-152.0
+H-MARL Expert,impact,47004,52002,-261.0
+H-MARL Expert,impact,47004,52003,-228.0
+H-MARL Expert,impact,47005,52000,-132.0
+H-MARL Expert,impact,47005,52001,-110.0
+H-MARL Expert,impact,47005,52002,-150.0
+H-MARL Expert,impact,47005,52003,-135.0
+H-MARL Expert,impact,47006,52000,-116.0
+H-MARL Expert,impact,47006,52001,-51.0
+H-MARL Expert,impact,47006,52002,-138.0
+H-MARL Expert,impact,47006,52003,-70.0
+H-MARL Expert,impact,47007,52000,-112.0
+H-MARL Expert,impact,47007,52001,-101.0
+H-MARL Expert,impact,47007,52002,-96.0
+H-MARL Expert,impact,47007,52003,-125.0
+H-MARL Expert,impact,47008,52000,-169.0
+H-MARL Expert,impact,47008,52001,-80.0
+H-MARL Expert,impact,47008,52002,-93.0
+H-MARL Expert,impact,47008,52003,-118.0
+H-MARL Expert,impact,47010,52000,-78.0
+H-MARL Expert,impact,47010,52001,-135.0
+H-MARL Expert,impact,47010,52002,-171.0
+H-MARL Expert,impact,47010,52003,-83.0
+H-MARL Expert,impact,47011,52000,-140.0
+H-MARL Expert,impact,47011,52001,-190.0
+H-MARL Expert,impact,47011,52002,-146.0
+H-MARL Expert,impact,47011,52003,-142.0
+H-MARL Expert,impact,47012,52000,-68.0
+H-MARL Expert,impact,47012,52001,-55.0
+H-MARL Expert,impact,47012,52002,-113.0
+H-MARL Expert,impact,47012,52003,-111.0
+H-MARL Expert,impact,47013,52000,-117.0
+H-MARL Expert,impact,47013,52001,-47.0
+H-MARL Expert,impact,47013,52002,-145.0
+H-MARL Expert,impact,47013,52003,-100.0
+H-MARL Expert,impact,47014,52000,-284.0
+H-MARL Expert,impact,47014,52001,-237.0
+H-MARL Expert,impact,47014,52002,-260.0
+H-MARL Expert,impact,47014,52003,-264.0
+H-MARL Expert,impact,47015,52000,-191.0
+H-MARL Expert,impact,47015,52001,-98.0
+H-MARL Expert,impact,47015,52002,-133.0
+H-MARL Expert,impact,47015,52003,-93.0
+H-MARL Expert,impact,47016,52000,-76.0
+H-MARL Expert,impact,47016,52001,-110.0
+H-MARL Expert,impact,47016,52002,-125.0
+H-MARL Expert,impact,47016,52003,-91.0
+H-MARL Expert,impact,47017,52000,-77.0
+H-MARL Expert,impact,47017,52001,-71.0
+H-MARL Expert,impact,47017,52002,-69.0
+H-MARL Expert,impact,47017,52003,-84.0
+H-MARL Expert,impact,47018,52000,-62.0
+H-MARL Expert,impact,47018,52001,-83.0
+H-MARL Expert,impact,47018,52002,-81.0
+H-MARL Expert,impact,47018,52003,-73.0
+H-MARL Expert,impact,47019,52000,-99.0
+H-MARL Expert,impact,47019,52001,-75.0
+H-MARL Expert,impact,47019,52002,-102.0
+H-MARL Expert,impact,47019,52003,-112.0
+H-MARL Expert,impact,47020,52000,-288.0
+H-MARL Expert,impact,47020,52001,-330.0
+H-MARL Expert,impact,47020,52002,-191.0
+H-MARL Expert,impact,47020,52003,-155.0
+H-MARL Meta,cia_a,47000,52000,-110.0
+H-MARL Meta,cia_a,47000,52001,-109.0
+H-MARL Meta,cia_a,47000,52002,-196.0
+H-MARL Meta,cia_a,47000,52003,-123.0
+H-MARL Meta,cia_a,47001,52000,-138.0
+H-MARL Meta,cia_a,47001,52001,-106.0
+H-MARL Meta,cia_a,47001,52002,-224.0
+H-MARL Meta,cia_a,47001,52003,-386.0
+H-MARL Meta,cia_a,47002,52000,-99.0
+H-MARL Meta,cia_a,47002,52001,-106.0
+H-MARL Meta,cia_a,47002,52002,-203.0
+H-MARL Meta,cia_a,47002,52003,-149.0
+H-MARL Meta,cia_a,47003,52000,-131.0
+H-MARL Meta,cia_a,47003,52001,-147.0
+H-MARL Meta,cia_a,47003,52002,-126.0
+H-MARL Meta,cia_a,47003,52003,-167.0
+H-MARL Meta,cia_a,47004,52000,-109.0
+H-MARL Meta,cia_a,47004,52001,-97.0
+H-MARL Meta,cia_a,47004,52002,-189.0
+H-MARL Meta,cia_a,47004,52003,-195.0
+H-MARL Meta,cia_a,47005,52000,-67.0
+H-MARL Meta,cia_a,47005,52001,-78.0
+H-MARL Meta,cia_a,47005,52002,-111.0
+H-MARL Meta,cia_a,47005,52003,-297.0
+H-MARL Meta,cia_a,47006,52000,-180.0
+H-MARL Meta,cia_a,47006,52001,-47.0
+H-MARL Meta,cia_a,47006,52002,-277.0
+H-MARL Meta,cia_a,47006,52003,-146.0
+H-MARL Meta,cia_a,47007,52000,-114.0
+H-MARL Meta,cia_a,47007,52001,-213.0
+H-MARL Meta,cia_a,47007,52002,-180.0
+H-MARL Meta,cia_a,47007,52003,-263.0
+H-MARL Meta,cia_a,47008,52000,-188.0
+H-MARL Meta,cia_a,47008,52001,-63.0
+H-MARL Meta,cia_a,47008,52002,-86.0
+H-MARL Meta,cia_a,47008,52003,-419.0
+H-MARL Meta,cia_a,47010,52000,-187.0
+H-MARL Meta,cia_a,47010,52001,-116.0
+H-MARL Meta,cia_a,47010,52002,-118.0
+H-MARL Meta,cia_a,47010,52003,-219.0
+H-MARL Meta,cia_a,47011,52000,-92.0
+H-MARL Meta,cia_a,47011,52001,-152.0
+H-MARL Meta,cia_a,47011,52002,-234.0
+H-MARL Meta,cia_a,47011,52003,-218.0
+H-MARL Meta,cia_a,47012,52000,-124.0
+H-MARL Meta,cia_a,47012,52001,-212.0
+H-MARL Meta,cia_a,47012,52002,-96.0
+H-MARL Meta,cia_a,47012,52003,-102.0
+H-MARL Meta,cia_a,47013,52000,-140.0
+H-MARL Meta,cia_a,47013,52001,-154.0
+H-MARL Meta,cia_a,47013,52002,-216.0
+H-MARL Meta,cia_a,47013,52003,-174.0
+H-MARL Meta,cia_a,47014,52000,-234.0
+H-MARL Meta,cia_a,47014,52001,-143.0
+H-MARL Meta,cia_a,47014,52002,-189.0
+H-MARL Meta,cia_a,47014,52003,-192.0
+H-MARL Meta,cia_a,47015,52000,-133.0
+H-MARL Meta,cia_a,47015,52001,-139.0
+H-MARL Meta,cia_a,47015,52002,-109.0
+H-MARL Meta,cia_a,47015,52003,-236.0
+H-MARL Meta,cia_a,47016,52000,-195.0
+H-MARL Meta,cia_a,47016,52001,-59.0
+H-MARL Meta,cia_a,47016,52002,-87.0
+H-MARL Meta,cia_a,47016,52003,-271.0
+H-MARL Meta,cia_a,47017,52000,-120.0
+H-MARL Meta,cia_a,47017,52001,-71.0
+H-MARL Meta,cia_a,47017,52002,-142.0
+H-MARL Meta,cia_a,47017,52003,-84.0
+H-MARL Meta,cia_a,47018,52000,-306.0
+H-MARL Meta,cia_a,47018,52001,-115.0
+H-MARL Meta,cia_a,47018,52002,-88.0
+H-MARL Meta,cia_a,47018,52003,-218.0
+H-MARL Meta,cia_a,47019,52000,-277.0
+H-MARL Meta,cia_a,47019,52001,-145.0
+H-MARL Meta,cia_a,47019,52002,-159.0
+H-MARL Meta,cia_a,47019,52003,-245.0
+H-MARL Meta,cia_a,47020,52000,-237.0
+H-MARL Meta,cia_a,47020,52001,-202.0
+H-MARL Meta,cia_a,47020,52002,-170.0
+H-MARL Meta,cia_a,47020,52003,-103.0
+H-MARL Meta,co-trained,47000,52000,-1666.0
+H-MARL Meta,co-trained,47000,52001,-1965.0
+H-MARL Meta,co-trained,47000,52002,-1455.0
+H-MARL Meta,co-trained,47000,52003,-1458.0
+H-MARL Meta,co-trained,47001,52000,-1726.0
+H-MARL Meta,co-trained,47001,52001,-1640.0
+H-MARL Meta,co-trained,47001,52002,-1335.0
+H-MARL Meta,co-trained,47001,52003,-1712.0
+H-MARL Meta,co-trained,47002,52000,-2031.0
+H-MARL Meta,co-trained,47002,52001,-1578.0
+H-MARL Meta,co-trained,47002,52002,-1307.0
+H-MARL Meta,co-trained,47002,52003,-1368.0
+H-MARL Meta,co-trained,47003,52000,-1081.0
+H-MARL Meta,co-trained,47003,52001,-1497.0
+H-MARL Meta,co-trained,47003,52002,-1640.0
+H-MARL Meta,co-trained,47003,52003,-1314.0
+H-MARL Meta,co-trained,47004,52000,-1942.0
+H-MARL Meta,co-trained,47004,52001,-1859.0
+H-MARL Meta,co-trained,47004,52002,-1544.0
+H-MARL Meta,co-trained,47004,52003,-1545.0
+H-MARL Meta,co-trained,47005,52000,-1040.0
+H-MARL Meta,co-trained,47005,52001,-889.0
+H-MARL Meta,co-trained,47005,52002,-674.0
+H-MARL Meta,co-trained,47005,52003,-609.0
+H-MARL Meta,co-trained,47006,52000,-1102.0
+H-MARL Meta,co-trained,47006,52001,-1194.0
+H-MARL Meta,co-trained,47006,52002,-1297.0
+H-MARL Meta,co-trained,47006,52003,-1290.0
+H-MARL Meta,co-trained,47007,52000,-941.0
+H-MARL Meta,co-trained,47007,52001,-902.0
+H-MARL Meta,co-trained,47007,52002,-988.0
+H-MARL Meta,co-trained,47007,52003,-1169.0
+H-MARL Meta,co-trained,47008,52000,-946.0
+H-MARL Meta,co-trained,47008,52001,-989.0
+H-MARL Meta,co-trained,47008,52002,-968.0
+H-MARL Meta,co-trained,47008,52003,-1282.0
+H-MARL Meta,co-trained,47010,52000,-2696.0
+H-MARL Meta,co-trained,47010,52001,-1521.0
+H-MARL Meta,co-trained,47010,52002,-1769.0
+H-MARL Meta,co-trained,47010,52003,-1939.0
+H-MARL Meta,co-trained,47011,52000,-2400.0
+H-MARL Meta,co-trained,47011,52001,-1698.0
+H-MARL Meta,co-trained,47011,52002,-2483.0
+H-MARL Meta,co-trained,47011,52003,-3002.0
+H-MARL Meta,co-trained,47012,52000,-1292.0
+H-MARL Meta,co-trained,47012,52001,-1835.0
+H-MARL Meta,co-trained,47012,52002,-1243.0
+H-MARL Meta,co-trained,47012,52003,-1091.0
+H-MARL Meta,co-trained,47013,52000,-2741.0
+H-MARL Meta,co-trained,47013,52001,-1737.0
+H-MARL Meta,co-trained,47013,52002,-1700.0
+H-MARL Meta,co-trained,47013,52003,-2503.0
+H-MARL Meta,co-trained,47014,52000,-1104.0
+H-MARL Meta,co-trained,47014,52001,-1438.0
+H-MARL Meta,co-trained,47014,52002,-1286.0
+H-MARL Meta,co-trained,47014,52003,-1478.0
+H-MARL Meta,co-trained,47015,52000,-2579.0
+H-MARL Meta,co-trained,47015,52001,-2753.0
+H-MARL Meta,co-trained,47015,52002,-2279.0
+H-MARL Meta,co-trained,47015,52003,-2306.0
+H-MARL Meta,co-trained,47016,52000,-1973.0
+H-MARL Meta,co-trained,47016,52001,-1573.0
+H-MARL Meta,co-trained,47016,52002,-1405.0
+H-MARL Meta,co-trained,47016,52003,-2567.0
+H-MARL Meta,co-trained,47017,52000,-1789.0
+H-MARL Meta,co-trained,47017,52001,-2635.0
+H-MARL Meta,co-trained,47017,52002,-1915.0
+H-MARL Meta,co-trained,47017,52003,-2075.0
+H-MARL Meta,co-trained,47018,52000,-1747.0
+H-MARL Meta,co-trained,47018,52001,-1306.0
+H-MARL Meta,co-trained,47018,52002,-1359.0
+H-MARL Meta,co-trained,47018,52003,-1750.0
+H-MARL Meta,co-trained,47019,52000,-1713.0
+H-MARL Meta,co-trained,47019,52001,-2794.0
+H-MARL Meta,co-trained,47019,52002,-1932.0
+H-MARL Meta,co-trained,47019,52003,-2875.0
+H-MARL Meta,co-trained,47020,52000,-1388.0
+H-MARL Meta,co-trained,47020,52001,-1651.0
+H-MARL Meta,co-trained,47020,52002,-973.0
+H-MARL Meta,co-trained,47020,52003,-1780.0
+H-MARL Meta,fsm,47000,52000,-64.0
+H-MARL Meta,fsm,47000,52001,-100.0
+H-MARL Meta,fsm,47000,52002,-150.0
+H-MARL Meta,fsm,47000,52003,-113.0
+H-MARL Meta,fsm,47001,52000,-116.0
+H-MARL Meta,fsm,47001,52001,-103.0
+H-MARL Meta,fsm,47001,52002,-134.0
+H-MARL Meta,fsm,47001,52003,-356.0
+H-MARL Meta,fsm,47002,52000,-99.0
+H-MARL Meta,fsm,47002,52001,-68.0
+H-MARL Meta,fsm,47002,52002,-180.0
+H-MARL Meta,fsm,47002,52003,-69.0
+H-MARL Meta,fsm,47003,52000,-74.0
+H-MARL Meta,fsm,47003,52001,-126.0
+H-MARL Meta,fsm,47003,52002,-127.0
+H-MARL Meta,fsm,47003,52003,-146.0
+H-MARL Meta,fsm,47004,52000,-121.0
+H-MARL Meta,fsm,47004,52001,-91.0
+H-MARL Meta,fsm,47004,52002,-171.0
+H-MARL Meta,fsm,47004,52003,-221.0
+H-MARL Meta,fsm,47005,52000,-72.0
+H-MARL Meta,fsm,47005,52001,-111.0
+H-MARL Meta,fsm,47005,52002,-89.0
+H-MARL Meta,fsm,47005,52003,-325.0
+H-MARL Meta,fsm,47006,52000,-90.0
+H-MARL Meta,fsm,47006,52001,-43.0
+H-MARL Meta,fsm,47006,52002,-100.0
+H-MARL Meta,fsm,47006,52003,-68.0
+H-MARL Meta,fsm,47007,52000,-76.0
+H-MARL Meta,fsm,47007,52001,-133.0
+H-MARL Meta,fsm,47007,52002,-61.0
+H-MARL Meta,fsm,47007,52003,-280.0
+H-MARL Meta,fsm,47008,52000,-166.0
+H-MARL Meta,fsm,47008,52001,-55.0
+H-MARL Meta,fsm,47008,52002,-80.0
+H-MARL Meta,fsm,47008,52003,-356.0
+H-MARL Meta,fsm,47010,52000,-140.0
+H-MARL Meta,fsm,47010,52001,-114.0
+H-MARL Meta,fsm,47010,52002,-102.0
+H-MARL Meta,fsm,47010,52003,-92.0
+H-MARL Meta,fsm,47011,52000,-142.0
+H-MARL Meta,fsm,47011,52001,-127.0
+H-MARL Meta,fsm,47011,52002,-138.0
+H-MARL Meta,fsm,47011,52003,-142.0
+H-MARL Meta,fsm,47012,52000,-99.0
+H-MARL Meta,fsm,47012,52001,-208.0
+H-MARL Meta,fsm,47012,52002,-85.0
+H-MARL Meta,fsm,47012,52003,-83.0
+H-MARL Meta,fsm,47013,52000,-105.0
+H-MARL Meta,fsm,47013,52001,-169.0
+H-MARL Meta,fsm,47013,52002,-182.0
+H-MARL Meta,fsm,47013,52003,-82.0
+H-MARL Meta,fsm,47014,52000,-187.0
+H-MARL Meta,fsm,47014,52001,-105.0
+H-MARL Meta,fsm,47014,52002,-164.0
+H-MARL Meta,fsm,47014,52003,-213.0
+H-MARL Meta,fsm,47015,52000,-111.0
+H-MARL Meta,fsm,47015,52001,-63.0
+H-MARL Meta,fsm,47015,52002,-99.0
+H-MARL Meta,fsm,47015,52003,-78.0
+H-MARL Meta,fsm,47016,52000,-73.0
+H-MARL Meta,fsm,47016,52001,-79.0
+H-MARL Meta,fsm,47016,52002,-86.0
+H-MARL Meta,fsm,47016,52003,-172.0
+H-MARL Meta,fsm,47017,52000,-675.0
+H-MARL Meta,fsm,47017,52001,-64.0
+H-MARL Meta,fsm,47017,52002,-40.0
+H-MARL Meta,fsm,47017,52003,-66.0
+H-MARL Meta,fsm,47018,52000,-177.0
+H-MARL Meta,fsm,47018,52001,-61.0
+H-MARL Meta,fsm,47018,52002,-86.0
+H-MARL Meta,fsm,47018,52003,-111.0
+H-MARL Meta,fsm,47019,52000,-98.0
+H-MARL Meta,fsm,47019,52001,-67.0
+H-MARL Meta,fsm,47019,52002,-81.0
+H-MARL Meta,fsm,47019,52003,-170.0
+H-MARL Meta,fsm,47020,52000,-162.0
+H-MARL Meta,fsm,47020,52001,-194.0
+H-MARL Meta,fsm,47020,52002,-123.0
+H-MARL Meta,fsm,47020,52003,-60.0
+H-MARL Meta,impact,47000,52000,-117.0
+H-MARL Meta,impact,47000,52001,-183.0
+H-MARL Meta,impact,47000,52002,-237.0
+H-MARL Meta,impact,47000,52003,-144.0
+H-MARL Meta,impact,47001,52000,-188.0
+H-MARL Meta,impact,47001,52001,-128.0
+H-MARL Meta,impact,47001,52002,-177.0
+H-MARL Meta,impact,47001,52003,-186.0
+H-MARL Meta,impact,47002,52000,-127.0
+H-MARL Meta,impact,47002,52001,-96.0
+H-MARL Meta,impact,47002,52002,-165.0
+H-MARL Meta,impact,47002,52003,-107.0
+H-MARL Meta,impact,47003,52000,-125.0
+H-MARL Meta,impact,47003,52001,-227.0
+H-MARL Meta,impact,47003,52002,-179.0
+H-MARL Meta,impact,47003,52003,-183.0
+H-MARL Meta,impact,47004,52000,-193.0
+H-MARL Meta,impact,47004,52001,-163.0
+H-MARL Meta,impact,47004,52002,-281.0
+H-MARL Meta,impact,47004,52003,-250.0
+H-MARL Meta,impact,47005,52000,-89.0
+H-MARL Meta,impact,47005,52001,-184.0
+H-MARL Meta,impact,47005,52002,-146.0
+H-MARL Meta,impact,47005,52003,-285.0
+H-MARL Meta,impact,47006,52000,-126.0
+H-MARL Meta,impact,47006,52001,-60.0
+H-MARL Meta,impact,47006,52002,-145.0
+H-MARL Meta,impact,47006,52003,-106.0
+H-MARL Meta,impact,47007,52000,-115.0
+H-MARL Meta,impact,47007,52001,-166.0
+H-MARL Meta,impact,47007,52002,-93.0
+H-MARL Meta,impact,47007,52003,-255.0
+H-MARL Meta,impact,47008,52000,-154.0
+H-MARL Meta,impact,47008,52001,-68.0
+H-MARL Meta,impact,47008,52002,-102.0
+H-MARL Meta,impact,47008,52003,-161.0
+H-MARL Meta,impact,47010,52000,-122.0
+H-MARL Meta,impact,47010,52001,-127.0
+H-MARL Meta,impact,47010,52002,-143.0
+H-MARL Meta,impact,47010,52003,-68.0
+H-MARL Meta,impact,47011,52000,-173.0
+H-MARL Meta,impact,47011,52001,-176.0
+H-MARL Meta,impact,47011,52002,-187.0
+H-MARL Meta,impact,47011,52003,-179.0
+H-MARL Meta,impact,47012,52000,-81.0
+H-MARL Meta,impact,47012,52001,-111.0
+H-MARL Meta,impact,47012,52002,-130.0
+H-MARL Meta,impact,47012,52003,-117.0
+H-MARL Meta,impact,47013,52000,-150.0
+H-MARL Meta,impact,47013,52001,-151.0
+H-MARL Meta,impact,47013,52002,-188.0
+H-MARL Meta,impact,47013,52003,-106.0
+H-MARL Meta,impact,47014,52000,-327.0
+H-MARL Meta,impact,47014,52001,-197.0
+H-MARL Meta,impact,47014,52002,-280.0
+H-MARL Meta,impact,47014,52003,-342.0
+H-MARL Meta,impact,47015,52000,-172.0
+H-MARL Meta,impact,47015,52001,-110.0
+H-MARL Meta,impact,47015,52002,-148.0
+H-MARL Meta,impact,47015,52003,-114.0
+H-MARL Meta,impact,47016,52000,-79.0
+H-MARL Meta,impact,47016,52001,-108.0
+H-MARL Meta,impact,47016,52002,-128.0
+H-MARL Meta,impact,47016,52003,-124.0
+H-MARL Meta,impact,47017,52000,-160.0
+H-MARL Meta,impact,47017,52001,-107.0
+H-MARL Meta,impact,47017,52002,-55.0
+H-MARL Meta,impact,47017,52003,-97.0
+H-MARL Meta,impact,47018,52000,-100.0
+H-MARL Meta,impact,47018,52001,-87.0
+H-MARL Meta,impact,47018,52002,-104.0
+H-MARL Meta,impact,47018,52003,-132.0
+H-MARL Meta,impact,47019,52000,-150.0
+H-MARL Meta,impact,47019,52001,-86.0
+H-MARL Meta,impact,47019,52002,-106.0
+H-MARL Meta,impact,47019,52003,-117.0
+H-MARL Meta,impact,47020,52000,-253.0
+H-MARL Meta,impact,47020,52001,-328.0
+H-MARL Meta,impact,47020,52002,-167.0
+H-MARL Meta,impact,47020,52003,-117.0
